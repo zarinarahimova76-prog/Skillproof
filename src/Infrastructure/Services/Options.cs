@@ -1,0 +1,45 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace SkillProof.Infrastructure.Services;
+
+public sealed class JwtOptions
+{
+    public const string Section = "Jwt";
+    [Required] public string Issuer { get; set; } = "SkillProof";
+    [Required] public string Audience { get; set; } = "SkillProof.Clients";
+    /// <summary>Секрет подписи (минимум 32 символа). Задаётся только через окружение / user-secrets.</summary>
+    [Required, MinLength(32)] public string SigningKey { get; set; } = string.Empty;
+    [Range(1, 1440)] public int AccessTokenMinutes { get; set; } = 15;
+}
+
+public sealed class SmtpOptions
+{
+    public const string Section = "Smtp";
+    public string? Host { get; set; }
+    public int Port { get; set; } = 587;
+    public string? User { get; set; }
+    public string? Password { get; set; }
+    public string From { get; set; } = "no-reply@skillproof.local";
+    public bool UseSsl { get; set; } = true;
+}
+
+public sealed class FileStorageOptions
+{
+    public const string Section = "FileStorage";
+    public string RootPath { get; set; } = "uploads";
+    public long MaxFileSizeBytes { get; set; } = 10 * 1024 * 1024;
+}
+
+public sealed class DatabaseOptions
+{
+    public const string Section = "Database";
+    /// <summary>Migrate (по умолчанию) | EnsureCreated (только для тестов) | None.</summary>
+    public string Initialization { get; set; } = "Migrate";
+}
+
+public sealed class BootstrapOptions
+{
+    public const string Section = "Bootstrap";
+    public string? AdminEmail { get; set; }
+    public string? AdminPassword { get; set; }
+}

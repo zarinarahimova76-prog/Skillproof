@@ -1,0 +1,229 @@
+# SkillProof Backend
+
+Backend платформы **SkillProof** — подтверждения профессиональных навыков и поиска работы.
+Кандидат выполняет практические задания, оценщик (Evaluator) выставляет баллы по критериям, система
+вычисляет и закрепляет за кандидатом **подтверждённые навыки**. Работодатели ищут кандидатов, публикуют
+вакансии и обрабатывают отклики.
+
+Только backend: фронтенда и AI-функций в проекте нет.
+
+## Стек
+
+- .NET 10, C#, ASP.NET Core Web API, Clean Architecture
+- EF Core 10 + PostgreSQL (Npgsql), миграции EF Core
+- ASP.NET Core Identity, JWT access-токены + refresh-токены (ротация, отзыв)
+- FluentValidation, Swagger/OpenAPI (Swashbuckle), версионирование API (`/api/v1`)
+- Serilog, rate limiting, health checks
+- xUnit (unit + integration, `WebApplicationFactory`)
+- Docker / Docker Compose
+
+## Структура
+
+```
+SkillProof-Backend/
+├── SkillProof.slnx
+├── Directory.Build.props
+├── docker-compose.yml, .env.example, .dockerignore, .gitignore
+├── db/schema.sql                 # идемпотентный SQL-скрипт схемы (из миграций)
+├── src/
+│   ├── Domain/                   # сущности, enum'ы, ScoringPolicy, ApplicationStatusRules
+│   ├── Application/              # сервисы (use cases), DTO, валидаторы, абстракции (IAppDbContext и др.)
+│   ├── Infrastructure/           # AppDbContext, конфигурации EF, миграции, Identity, JWT, файлы, e-mail
+│   └── Api/                      # контроллеры, Program.cs, Swagger, обработка ошибок, Dockerfile
+└── tests/
+    ├── UnitTests/                # оценивание, правила статусов, валидаторы, хранилище файлов, токены
+    └── IntegrationTests/         # сквозные сценарии через HTTP (SQLite in-memory или реальный PostgreSQL)
+```
+
+Зависимости слоёв: `Api → Infrastructure → Application → Domain`; `Api → Application`.
+Application не знает о конкретной реализации БД, почты и файлов — только об интерфейсах.
+
+## Модули
+
+Auth, Users (админ-управление), профили кандидата и работодателя, компании (с участниками и верификацией),
+навыки и категории, профессии, практические задания (с критериями оценки), назначения (Assignments),
+решения (Submissions, файлы и ссылки), оценки (Assessments), подтверждённые навыки, поиск кандидатов,
+вакансии, отклики, избранные кандидаты, уведомления, администрирование (пользователи, аудит, статистика).
+
+## Роли
+
+| Роль | Возможности |
+|---|---|
+| **Candidate** | свой профиль, опыт, образование, навыки; взять задание, сдать решение, смотреть свои оценки; откликаться на вакансии, отзывать отклик; уведомления |
+| **Employer** | профиль работодателя, компании и участники, вакансии, отклики на свои вакансии, поиск кандидатов, избранное |
+| **Evaluator** | создание и публикация заданий, очередь проверки, оценивание по критериям, запрос доработки |
+| **Admin** | всё вышеперечисленное для управления + справочники (навыки, профессии), пользователи, аудит, статистика, верификация компаний |
+
+Помимо ролей работает **ресурсная авторизация**: кандидат видит только свои назначения/решения/оценки,
+работодатель — только свои вакансии и отклики на них, оценщик — только задания, к которым имеет доступ по правилам.
+Все остальные эндпоинты по умолчанию требуют аутентификации (fallback-политика); анонимны только
+регистрация/вход/refresh/сброс пароля и health checks.
+
+## Бизнес-процессы
+
+### Регистрация и вход
+1. Регистрация кандидата/работодателя (`register/candidate`, `register/employer`). Роль через API задать нельзя
+   (защита от mass assignment); Admin и Evaluator создаются администратором.
+2. Подтверждение e-mail (по умолчанию обязательно, `Auth:RequireConfirmedEmail`), вход, JWT (по умолчанию 15 минут) + refresh-токен.
+3. Refresh-токены хранятся как SHA-256-хэши, ротируются при каждом обновлении. Повторное использование
+   уже отозванного токена отзывает всё «семейство» токенов (защита от кражи).
+4. Блокировка: 5 неудачных входов → 15 минут.
+
+### Проверка навыков
+1. Evaluator/Admin создаёт задание (черновик) с критериями (`maxScore`, связь критерия с навыками) и публикует его.
+2. Кандидат берёт задание (`POST tasks/{id}/assignments`) — назначение со сроком. Не более 5 активных назначений одновременно.
+   Просроченное назначение переходит в `Expired` и может быть перезапущено.
+3. Кандидат создаёт решение (черновик), прикрепляет файлы/ссылки, отправляет (`submit`).
+4. Evaluator берёт решение на проверку (`review`) — создаётся оценка, критерии копируются в оценку снимком.
+5. Evaluator выставляет баллы (`PUT assessments/{id}/scores`) и либо завершает оценку (`complete`), либо
+   запрашивает доработку (`request-revision`, кандидату добавляется 3 дня).
+6. При завершении оценки рассчитываются проценты и подтверждаются навыки.
+   **Подтверждённый навык не может появиться без завершённой оценки.** История оценок сохраняется:
+   каждая попытка — отдельная оценка, баллы по навыкам — в `AssessmentSkillScore`.
+
+### Алгоритм оценивания (прозрачный)
+- `процент задания = сумма баллов / сумма максимумов × 100`.
+- Процент по навыку считается только по критериям, связанным с этим навыком; если связанных критериев нет — используется процент задания.
+- Агрегат по навыку — среднее по пройденным заданиям, взвешенное сложностью: Easy = 1, Medium = 2, Hard = 3, Expert = 4.
+- Навык подтверждён, если есть хотя бы одно завершённое задание с результатом ≥ 50%.
+- Уровень по агрегату: ≥50 Beginner, ≥70 Intermediate, ≥85 Advanced, ≥95 Expert; уровень ограничен сверху максимальной сложностью пройденных заданий.
+- `VerifiedScore` профиля — среднее по подтверждённым навыкам.
+
+Реализация — чистые функции в `src/Domain/Scoring/ScoringPolicy.cs`, покрыты юнит-тестами.
+
+### Вакансии и отклики
+- Вакансия: Draft → Published → Closed → Archived; публиковать и редактировать может только владелец (участник компании).
+- Отклик кандидата на опубликованную вакансию. **Дубликаты запрещены** — уникальный индекс `(VacancyId, CandidateProfileId)` + проверка
+  (гонки покрыты интеграционным тестом).
+- Статусы: `Pending → Reviewing → Shortlisted → Interview → Accepted / Rejected`, кандидат может `Withdrawn`.
+  Допустимые переходы — в `ApplicationStatusRules`; финальные статусы не меняются.
+- Работодатель видит кандидатов только в рамках разрешённого: скрытые профили не находятся, контакты отдаются только
+  при разрешении кандидата или после его отклика на вакансию работодателя.
+- Уведомления создаются при ключевых событиях (оценка, отклик, смена статуса и т. д.).
+
+## API
+
+Базовый путь: `/api/v1`. Swagger UI: `/swagger` (включён в Development или при `Swagger__Enabled=true`).
+Ошибки — RFC 7807 (`application/problem+json`) с полями `code` и `errors` (для валидации).
+
+| Группа | Эндпоинты |
+|---|---|
+| `auth` | `POST register/candidate`, `register/employer`, `login`, `refresh`, `logout`, `logout-all`, `confirm-email`, `resend-confirmation`, `forgot-password`, `reset-password`, `change-password`; `GET me` |
+| `admin` (Admin) | `GET users`, `users/{id}`; `POST users`; `PUT users/{id}/active`; `GET audit-logs`, `stats` |
+| `skill-categories`, `skills`, `professions` | `GET` (все), `POST/PUT/DELETE` (Admin); `PUT professions/{id}/skills` |
+| `companies` | `GET`, `GET mine`, `GET {id}`, `POST` (Employer), `PUT {id}`, `GET/POST members`, `DELETE members/{userId}`, `PUT {id}/verification` (Admin) |
+| `candidates/me` (Candidate) | `GET`, `PUT`, `PUT visibility`, CRUD `experiences`, `educations`, `skills`; `GET verified-skills` |
+| `employers/me` (Employer) | `GET`, `PUT` |
+| `candidates` (Employer/Admin) | `GET` (поиск и фильтры, пагинация, сортировка), `GET {id}` |
+| `favorites` (Employer) | `GET`, `POST/PUT/DELETE {candidateProfileId}` |
+| `tasks` | `GET`, `GET {id}`; Admin/Evaluator: `POST`, `PUT`, `PATCH {id}/content`, `POST {id}/publish`, `{id}/archive`; Candidate: `POST {id}/assignments` |
+| `assignments` | `GET mine`, `GET {id}`, `POST {id}/cancel`, `{id}/restart`, `GET/POST {id}/submissions` |
+| `submissions` | `GET {id}`, `PUT {id}`, `POST {id}/links`, `{id}/files` (multipart), `{id}/submit`, `DELETE {id}/attachments/{aid}`, `GET {id}/attachments/{aid}/download`; Evaluator: `GET review-queue`, `POST {id}/review` |
+| `assessments` | `GET mine`, `GET evaluated`, `GET {id}`, `PUT {id}/scores`, `POST {id}/complete`, `{id}/request-revision` |
+| `vacancies` | `GET`, `GET mine`, `GET {id}`, `POST`, `PUT {id}`, `POST {id}/publish`, `close`, `archive`; `POST {id}/applications` (Candidate), `GET {id}/applications` (Employer) |
+| `applications` | `GET mine`, `GET {id}`, `POST {id}/withdraw`, `PUT {id}/status` (Employer) |
+| `notifications` | `GET`, `GET unread-count`, `POST {id}/read`, `POST read-all` |
+| health | `GET /health/live`, `GET /health/ready` (проверяет БД) |
+
+## Безопасность
+
+- JWT с проверкой issuer/audience/lifetime, ключ ≥ 32 символа; секреты **не хранятся в коде** — только переменные окружения / user-secrets.
+- Роли + ресурсные проверки владельца; DTO без служебных полей (mass assignment исключён).
+- Rate limiting: глобальный (по пользователю/IP), строгий для auth-эндпоинтов, отдельный для загрузки файлов (`RateLimiting:*`).
+- Файлы: белый список расширений, проверка сигнатур (magic bytes), лимит 10 МБ, серверное имя (GUID), защита от path traversal,
+  тип содержимого определяется по расширению, скачивание только владельцем/оценщиком.
+- Централизованная обработка ошибок (без утечки stack trace), security-заголовки, CORS по настройкам (`Cors:AllowedOrigins`), структурные логи (Serilog).
+- Многошаговые операции выполняются в транзакциях (`ITransactionRunner`); оптимистичные конфликты → 409.
+
+## Конфигурация
+
+Конфигурация — `appsettings.json` (без секретов) + переменные окружения (`Раздел__Ключ`) + user-secrets.
+
+| Параметр | Описание |
+|---|---|
+| `ConnectionStrings__Postgres` | строка подключения PostgreSQL (**обязательно**) |
+| `Jwt__SigningKey` | ключ подписи JWT, ≥ 32 символа (**обязательно**) |
+| `Database__Initialization` | `Migrate` (по умолчанию в Docker) / `EnsureCreated` / `None` |
+| `Bootstrap__AdminEmail`, `Bootstrap__AdminPassword` | первый администратор, создаётся при старте, если заданы оба |
+| `Auth__RequireConfirmedEmail` | требовать подтверждение e-mail (по умолчанию `true`) |
+| `Smtp__Host` (+ порт, логин, пароль) | если не задан, письма пишутся в лог (`LoggingEmailSender`) |
+| `FileStorage__RootPath` | каталог загрузок |
+| `Swagger__Enabled` | включить Swagger вне Development |
+| `Cors__AllowedOrigins` | разрешённые источники |
+| `RateLimiting__AuthPerMinute`, `GlobalPerMinute`, `UploadPerMinute` | лимиты |
+
+Роли (Admin, Candidate, Employer, Evaluator) создаются инициализатором автоматически; других сид-данных (паролей, тестовых пользователей) нет.
+
+## Запуск локально (без Docker)
+
+Нужны .NET SDK 10 и PostgreSQL.
+
+```bash
+cd src/Api
+dotnet user-secrets init
+dotnet user-secrets set "ConnectionStrings:Postgres" "Host=localhost;Port=5432;Database=skillproof;Username=postgres;Password=<пароль>"
+dotnet user-secrets set "Jwt:SigningKey" "<случайная строка не короче 32 символов>"
+dotnet user-secrets set "Bootstrap:AdminEmail" "admin@example.com"
+dotnet user-secrets set "Bootstrap:AdminPassword" "<надёжный пароль>"
+dotnet run
+```
+
+В режиме Development приложение слушает `http://localhost:5080`, Swagger — `http://localhost:5080/swagger`.
+Миграции применяются при старте (`Database:Initialization=Migrate`); задать режим можно в user-secrets.
+
+## Запуск в Docker
+
+```bash
+cp .env.example .env      # задайте POSTGRES_PASSWORD, JWT_SIGNING_KEY, данные администратора
+docker compose up -d --build
+docker compose ps         # postgres и api должны быть healthy
+curl http://localhost:${API_PORT:-8080}/health/ready   # порт задаётся API_PORT в .env (в .env.example — 8081)
+```
+
+- `postgres` — данные в именованном томе `pgdata`, healthcheck `pg_isready`.
+- `api` стартует только после `service_healthy` у postgres, применяет миграции, имеет healthcheck `/health/ready`; загрузки — том `uploads`.
+- Секреты берутся из `.env` (он в `.gitignore`). Swagger в контейнере включён (`Swagger__Enabled: "true"` в compose); для продакшена уберите эту строку.
+- Остановка: `docker compose down` (данные сохраняются); с удалением данных: `docker compose down -v`.
+
+## Миграции
+
+```bash
+dotnet tool install --global dotnet-ef            # один раз
+# добавить миграцию
+dotnet ef migrations add <Name> -p src/Infrastructure -s src/Api -o Persistence/Migrations
+# применить к БД
+dotnet ef database update -p src/Infrastructure -s src/Api
+# проверить, что модель и миграции согласованы
+dotnet ef migrations has-pending-model-changes -p src/Infrastructure -s src/Api
+# сгенерировать идемпотентный SQL
+dotnet ef migrations script --idempotent -p src/Infrastructure -s src/Api -o db/schema.sql
+```
+
+Для design-time нужна строка подключения (`ConnectionStrings__Postgres` в окружении) — в репозитории её нет.
+
+## Тесты
+
+```bash
+dotnet test                       # все тесты
+dotnet test tests/UnitTests
+dotnet test tests/IntegrationTests
+```
+
+- **Unit** — алгоритм оценивания, уровни, правила статусов откликов и назначений, валидаторы, безопасность файлового хранилища, токены.
+- **Integration** — реальное приложение через `WebApplicationFactory`: регистрация/вход/ротация и reuse-detection refresh-токенов, блокировка,
+  rate limiting, роли и чужие ресурсы (403/404), mass assignment, профили, справочники, задания, загрузка файлов, дедлайны (управляемые часы),
+  полный цикл оценки и подтверждения навыка, запрос доработки, поиск и видимость кандидатов, избранное, вакансии, отклики (в т. ч. конкурентные дубликаты), уведомления, health, Swagger.
+- По умолчанию интеграционные тесты идут на SQLite in-memory (быстро, без инфраструктуры). Для проверки на **реальном PostgreSQL с миграциями**
+  задайте переменную — каждый тестовый класс получит свою временную БД, которая удаляется после прогона:
+
+```bash
+TEST_POSTGRES_CONNECTION="Host=localhost;Port=5432;Database=postgres;Username=postgres;Password=<пароль>" dotnet test tests/IntegrationTests
+```
+
+Учётная запись должна иметь право `CREATE DATABASE`.
+
+## Известные ограничения
+
+- Access-токен остаётся действительным до истечения срока (15 минут) даже после смены пароля или logout; refresh-токены при этом отзываются.
+- Без настроенного SMTP письма (подтверждение, сброс пароля) пишутся в лог — для продакшена задайте `Smtp__*`.
+- Файлы хранятся на локальном диске (том Docker); для нескольких инстансов нужно общее хранилище.

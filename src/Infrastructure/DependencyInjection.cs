@@ -1,0 +1,63 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using SkillProof.Application.Abstractions;
+using SkillProof.Domain.Entities;
+using SkillProof.Infrastructure.Persistence;
+using SkillProof.Infrastructure.Services;
+
+namespace SkillProof.Infrastructure;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration config)
+    {
+        var connectionString = config.GetConnectionString("Postgres")
+            ?? throw new InvalidOperationException("Connection string 'Postgres' is not configured.");
+
+        services.AddSingleton(TimeProvider.System);
+        services.AddDbContext<AppDbContext>(o => o.UseNpgsql(connectionString, npgsql =>
+        {
+            npgsql.MigrationsAssembly(typeof(AppDbContext).Assembly.FullName);
+            npgsql.EnableRetryOnFailure(3);
+        }));
+        services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
+        services.AddScoped<ITransactionRunner, TransactionRunner>();
+
+        services.AddIdentityCore<ApplicationUser>(o =>
+            {
+                o.Password.RequiredLength = 8;
+                o.Password.RequireDigit = true;
+                o.Password.RequireLowercase = true;
+                o.Password.RequireUppercase = true;
+                o.Password.RequireNonAlphanumeric = false;
+                o.User.RequireUniqueEmail = true;
+                o.Lockout.MaxFailedAccessAttempts = 5;
+                o.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+                o.Lockout.AllowedForNewUsers = true;
+            })
+            .AddRoles<ApplicationRole>()
+            .AddEntityFrameworkStores<AppDbContext>()
+            .AddDefaultTokenProviders();
+
+        services.AddOptions<JwtOptions>().Bind(config.GetSection(JwtOptions.Section)).ValidateDataAnnotations().ValidateOnStart();
+        services.Configure<SmtpOptions>(config.GetSection(SmtpOptions.Section));
+        services.Configure<FileStorageOptions>(config.GetSection(FileStorageOptions.Section));
+        services.Configure<DatabaseOptions>(config.GetSection(DatabaseOptions.Section));
+        services.Configure<BootstrapOptions>(config.GetSection(BootstrapOptions.Section));
+        services.Configure<AuthOptions>(config.GetSection(AuthOptions.Section));
+
+        services.AddHttpContextAccessor();
+        services.AddScoped<ICurrentUser, CurrentUser>();
+        services.AddSingleton<ITokenService, TokenService>();
+        services.AddSingleton<IFileStorage, LocalFileStorage>();
+
+        if (string.IsNullOrWhiteSpace(config[$"{SmtpOptions.Section}:Host"]))
+            services.AddSingleton<IEmailSender, LoggingEmailSender>();
+        else
+            services.AddSingleton<IEmailSender, SmtpEmailSender>();
+
+        return services;
+    }
+}
