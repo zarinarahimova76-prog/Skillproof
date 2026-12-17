@@ -5,7 +5,7 @@ Backend платформы **SkillProof** — подтверждения про�
 вычисляет и закрепляет за кандидатом **подтверждённые навыки**. Работодатели ищут кандидатов, публикуют
 вакансии и обрабатывают отклики.
 
-Только backend: фронтенда и AI-функций в проекте нет.
+Backend (ASP.NET Core) + AI-помощники на Claude API + веб-интерфейс (`frontend/`, React).
 
 ## Стек
 
@@ -125,6 +125,30 @@ Auth, Users (админ-управление), профили кандидата
 | `notifications` | `GET`, `GET unread-count`, `POST {id}/read`, `POST read-all` |
 | health | `GET /health/live`, `GET /health/ready` (проверяет БД) |
 
+## AI-функции (Claude API)
+
+Все обращения к модели идут только через backend (`IAiService` → `AnthropicAiService`). Ключ задаётся переменной
+`ANTHROPIC_API_KEY` (в `.env`, не в коде и не в git). **Без ключа AI-эндпоинты возвращают 503 `ai_unavailable`, остальное приложение работает**;
+`GET /api/v1/ai/status` сообщает фронтенду, включены ли AI-функции.
+
+| Функция | Эндпоинт | Роли |
+|---|---|---|
+| Черновик оценки решения | `POST ai/assessments/{id}/suggest` | Evaluator (автор оценки), Admin |
+| Подбор кандидатов для вакансии | `POST ai/vacancies/{id}/match-candidates` | Employer (участник компании), Admin |
+| Генерация задания (создаётся **Draft**) | `POST ai/tasks/generate` | Evaluator, Admin |
+| Советы по профилю | `POST ai/profile/tips` | Candidate |
+
+Принципы:
+- **Человек решает.** Черновик оценки нигде не сохраняется — Evaluator проверяет, правит и сам сохраняет/завершает оценку; задание создаётся только как Draft.
+- **Ответ модели не доверяется:** баллы ограничиваются диапазоном критерия, неизвестные критерии/кандидаты отбрасываются, сгенерированное задание проходит те же валидаторы.
+- **Обезличивание:** в модель не отправляются имена, e-mail, телефоны, ссылки; кандидаты в подборе передаются под номерами, учитываются только видимые и активные профили.
+- **Защита от prompt injection:** пользовательский текст передаётся блоком `<data>` с инструкцией игнорировать команды внутри него; результат всё равно валидируется.
+- **Лимиты:** `RateLimiting:AiPerMinute` (по умолчанию 10 запросов/мин на пользователя) → 429. Таймаут и один повтор при 429/5xx (`Anthropic:*`).
+- **Логи без персональных данных:** фиксируются функция, длительность, статус, расход токенов — но не содержимое запросов и ответов.
+- Сбой провайдера → 502 `ai_failed`, неверный ключ → 503.
+
+Настройки: `Anthropic__ApiKey`, `Anthropic__Model` (по умолчанию `claude-sonnet-5-5`), `Anthropic__TimeoutSeconds`, `Anthropic__MaxRetries`.
+
 ## Безопасность
 
 - JWT с проверкой issuer/audience/lifetime, ключ ≥ 32 символа; секреты **не хранятся в коде** — только переменные окружения / user-secrets.
@@ -150,7 +174,8 @@ Auth, Users (админ-управление), профили кандидата
 | `FileStorage__RootPath` | каталог загрузок |
 | `Swagger__Enabled` | включить Swagger вне Development |
 | `Cors__AllowedOrigins` | разрешённые источники |
-| `RateLimiting__AuthPerMinute`, `GlobalPerMinute`, `UploadPerMinute` | лимиты |
+| `RateLimiting__AuthPerMinute`, `GlobalPerMinute`, `UploadPerMinute`, `AiPerMinute` | лимиты |
+| `Anthropic__ApiKey`, `Anthropic__Model` | Claude API для AI-функций (без ключа AI выключен) |
 
 Роли (Admin, Candidate, Employer, Evaluator) создаются инициализатором автоматически; других сид-данных (паролей, тестовых пользователей) нет.
 

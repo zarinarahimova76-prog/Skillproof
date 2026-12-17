@@ -48,6 +48,14 @@ public static class DependencyInjection
         services.Configure<BootstrapOptions>(config.GetSection(BootstrapOptions.Section));
         services.Configure<AuthOptions>(config.GetSection(AuthOptions.Section));
 
+        services.AddOptions<AnthropicOptions>().Bind(config.GetSection(AnthropicOptions.Section));
+        var anthropic = config.GetSection(AnthropicOptions.Section).Get<AnthropicOptions>() ?? new AnthropicOptions();
+        services.AddHttpClient<IAiService, AnthropicAiService>(c =>
+        {
+            c.BaseAddress = new Uri(anthropic.BaseUrl.TrimEnd('/') + "/");
+            c.Timeout = TimeSpan.FromSeconds(Math.Clamp(anthropic.TimeoutSeconds, 5, 300));
+        });
+
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUser, CurrentUser>();
         services.AddSingleton<ITokenService, TokenService>();

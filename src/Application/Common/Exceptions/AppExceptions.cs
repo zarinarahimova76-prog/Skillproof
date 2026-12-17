@@ -31,3 +31,9 @@ public sealed class ValidationFailedException : AppException
     public ValidationFailedException(string field, string error)
         : this(new Dictionary<string, string[]> { [field] = [error] }) { }
 }
+
+/// <summary>AI-функции недоступны (не задан ключ или отключены в конфигурации) — HTTP 503.</summary>
+public sealed class AiUnavailableException(string message = "AI features are not configured on this server.") : AppException(message, "ai_unavailable");
+
+/// <summary>Сбой при обращении к AI-провайдеру или некорректный ответ модели — HTTP 502.</summary>
+public sealed class AiFailedException(string message) : AppException(message, "ai_failed");

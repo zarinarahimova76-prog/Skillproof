@@ -19,6 +19,8 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
             UnauthorizedAppException => (401, "Unauthorized", "unauthorized"),
             ConflictException => (409, "Conflict", "conflict"),
             BusinessRuleException => (422, "Business rule violation", "business_rule_violation"),
+            AiUnavailableException => (503, "AI unavailable", "ai_unavailable"),
+            AiFailedException => (502, "AI request failed", "ai_failed"),
             ValidationFailedException => (400, "Validation failed", "validation_failed"),
             DbUpdateConcurrencyException => (409, "Concurrency conflict", "concurrency_conflict"),
             BadHttpRequestException => (400, "Bad request", "bad_request"),

@@ -47,6 +47,7 @@ public static class DependencyInjection
         services.AddScoped<IVacancyService, VacancyService>();
         services.AddScoped<IJobApplicationService, JobApplicationService>();
         services.AddScoped<INotificationService, NotificationService>();
+        services.AddScoped<SkillProof.Application.Features.Ai.IAiAssistantService, SkillProof.Application.Features.Ai.AiAssistantService>();
         return services;
     }
 }

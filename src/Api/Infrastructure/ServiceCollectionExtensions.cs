@@ -22,6 +22,7 @@ public static class ServiceCollectionExtensions
 {
     public const string AuthPolicy = "auth";
     public const string UploadPolicy = "upload";
+    public const string AiPolicy = "ai";
     public const string CorsPolicy = "frontend";
 
     public static IServiceCollection AddApiServices(this IServiceCollection services, IConfiguration config)
@@ -118,6 +119,7 @@ public static class ServiceCollectionExtensions
         var global = config.GetValue("RateLimiting:GlobalPerMinute", 300);
         var auth = config.GetValue("RateLimiting:AuthPerMinute", 10);
         var upload = config.GetValue("RateLimiting:UploadPerMinute", 20);
+        var aiLimit = config.GetValue("RateLimiting:AiPerMinute", 10);
 
         services.AddRateLimiter(o =>
         {
@@ -144,6 +146,10 @@ public static class ServiceCollectionExtensions
             o.AddPolicy(AuthPolicy, c => RateLimitPartition.GetFixedWindowLimiter(
                 "a:" + (c.Connection.RemoteIpAddress?.ToString() ?? "anonymous"),
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = auth, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+
+            o.AddPolicy(AiPolicy, c => RateLimitPartition.GetFixedWindowLimiter(
+                "ai:" + Key(c),
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = aiLimit, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 
             o.AddPolicy(UploadPolicy, c => RateLimitPartition.GetFixedWindowLimiter(
                 "u:" + Key(c),

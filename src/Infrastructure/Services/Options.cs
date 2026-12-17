@@ -43,3 +43,14 @@ public sealed class BootstrapOptions
     public string? AdminEmail { get; set; }
     public string? AdminPassword { get; set; }
 }
+
+/// <summary>Claude API (Anthropic). Ключ задаётся только через конфигурацию окружения (Anthropic__ApiKey).</summary>
+public sealed class AnthropicOptions
+{
+    public const string Section = "Anthropic";
+    public string? ApiKey { get; set; }
+    public string Model { get; set; } = "claude-sonnet-5-5";
+    public string BaseUrl { get; set; } = "https://api.anthropic.com/";
+    public int TimeoutSeconds { get; set; } = 60;
+    public int MaxRetries { get; set; } = 1;
+}

@@ -52,6 +52,7 @@ public class ApiFactory : WebApplicationFactory<Program>
     private readonly string _uploads = Path.Combine(Path.GetTempPath(), "skillproof-it-" + Guid.NewGuid().ToString("N"));
 
     public CapturingEmailSender Emails { get; } = new();
+    public FakeAiService Ai { get; } = new();
     public AdjustableClock Clock { get; } = new();
     public bool UsesPostgres => _postgres is not null;
 
@@ -81,7 +82,8 @@ public class ApiFactory : WebApplicationFactory<Program>
     {
         ["RateLimiting:AuthPerMinute"] = "100000",
         ["RateLimiting:GlobalPerMinute"] = "100000",
-        ["RateLimiting:UploadPerMinute"] = "100000"
+        ["RateLimiting:UploadPerMinute"] = "100000",
+        ["RateLimiting:AiPerMinute"] = "100000"
     };
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -113,6 +115,8 @@ public class ApiFactory : WebApplicationFactory<Program>
             }
             foreach (var d in services.Where(d => d.ServiceType == typeof(IEmailSender)).ToList()) services.Remove(d);
             services.AddSingleton<IEmailSender>(Emails);
+            foreach (var d in services.Where(d => d.ServiceType == typeof(SkillProof.Application.Abstractions.IAiService)).ToList()) services.Remove(d);
+            services.AddSingleton<SkillProof.Application.Abstractions.IAiService>(Ai);
             foreach (var d in services.Where(d => d.ServiceType == typeof(TimeProvider)).ToList()) services.Remove(d);
             services.AddSingleton<TimeProvider>(Clock);
         });
@@ -138,12 +142,28 @@ public class ApiFactory : WebApplicationFactory<Program>
     }
 }
 
+/// <summary>Управляемая подмена AI-провайдера: запоминает промпты и отдаёт заранее заданный ответ.</summary>
+public sealed class FakeAiService : SkillProof.Application.Abstractions.IAiService
+{
+    public bool IsConfigured { get; set; } = true;
+    public Func<SkillProof.Application.Abstractions.AiPrompt, string> Responder { get; set; } = _ => "{}";
+    public List<SkillProof.Application.Abstractions.AiPrompt> Prompts { get; } = [];
+
+    public Task<string> CompleteAsync(SkillProof.Application.Abstractions.AiPrompt prompt, CancellationToken ct)
+    {
+        if (!IsConfigured) throw new SkillProof.Application.Common.Exceptions.AiUnavailableException();
+        lock (Prompts) Prompts.Add(prompt);
+        return Task.FromResult(Responder(prompt));
+    }
+}
+
 public sealed class StrictRateLimitFactory : ApiFactory
 {
     protected override Dictionary<string, string> Settings() => new()
     {
         ["RateLimiting:AuthPerMinute"] = "3",
         ["RateLimiting:GlobalPerMinute"] = "100000",
-        ["RateLimiting:UploadPerMinute"] = "100000"
+        ["RateLimiting:UploadPerMinute"] = "100000",
+        ["RateLimiting:AiPerMinute"] = "2"
     };
 }
