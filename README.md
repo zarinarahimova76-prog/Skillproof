@@ -149,6 +149,25 @@ Auth, Users (админ-управление), профили кандидата
 
 Настройки: `Anthropic__ApiKey`, `Anthropic__Model` (по умолчанию `claude-sonnet-5-5`), `Anthropic__TimeoutSeconds`, `Anthropic__MaxRetries`.
 
+## Фронтенд (`frontend/`)
+
+React 19 + TypeScript + Vite + Tailwind 4, интерфейс на русском. Типизированный клиент (`openapi-fetch`) генерируется из Swagger.
+
+- Страницы: вход/регистрация, подтверждение e-mail, профиль, каталог заданий, решение, оценки и подтверждённые навыки, вакансии и отклики, избранное, уведомления, поиск кандидатов, панели оценщика и администратора.
+- JWT с автоматическим обновлением по refresh-токену, защита маршрутов по ролям, состояния загрузки и ошибок, адаптивная вёрстка.
+- AI-кнопки (черновик оценки, подбор кандидатов, генерация задания, советы по профилю) неактивны, пока на сервере не задан `ANTHROPIC_API_KEY`.
+- В production nginx отдаёт SPA и проксирует `/api/` на API (один origin, CORS не нужен). В dev Vite проксирует `/api` на `http://localhost:8081`.
+
+```bash
+cd frontend
+npm ci
+npm run dev        # http://localhost:3000
+npm run gen:api    # перегенерировать src/api/schema.d.ts из запущенного API (нужен TypeScript 5.9)
+npm run build
+```
+
+Адреса в Docker: интерфейс `http://localhost:3000` (`FRONTEND_PORT`), API и Swagger `http://localhost:8081` (`API_PORT`). Всё поднимается командой `docker compose up -d --build`. Если SMTP не настроен, ссылка подтверждения e-mail пишется в лог: `docker compose logs api`.
+
 ## Безопасность
 
 - JWT с проверкой issuer/audience/lifetime, ключ ≥ 32 символа; секреты **не хранятся в коде** — только переменные окружения / user-secrets.

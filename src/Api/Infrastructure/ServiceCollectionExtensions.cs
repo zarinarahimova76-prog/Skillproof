@@ -70,7 +70,10 @@ public static class ServiceCollectionExtensions
             {
                 [new OpenApiSecuritySchemeReference("Bearer", doc)] = []
             });
-            o.CustomSchemaIds(t => t.FullName!.Replace("SkillProof.Application.Features.", "").Replace('+', '.'));
+            o.CustomSchemaIds(SwaggerSchemaIds.For);
+            o.OperationFilter<SuccessResponseTypeFilter>();
+            o.SupportNonNullableReferenceTypes();
+            o.SchemaFilter<NonNullableRequiredSchemaFilter>();
         });
         services.AddTransient<IConfigureOptions<SwaggerGenOptions>, ConfigureSwaggerOptions>();
 

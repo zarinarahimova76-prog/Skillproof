@@ -14,7 +14,7 @@ public sealed class SkillCategoriesController(ISkillCatalogService service) : Ap
     public async Task<ActionResult<IReadOnlyList<SkillCategoryDto>>> Get(CancellationToken ct) => Ok(await service.GetCategoriesAsync(ct));
 
     [HttpPost, Authorize(Roles = Roles.Admin)]
-    public async Task<IActionResult> Create(SkillCategoryRequest request, CancellationToken ct) =>
+    public async Task<ActionResult<SkillCategoryDto>> Create(SkillCategoryRequest request, CancellationToken ct) =>
         Created201(await service.CreateCategoryAsync(request, ct));
 
     [HttpPut("{id:guid}"), Authorize(Roles = Roles.Admin)]
@@ -40,7 +40,7 @@ public sealed class SkillsController(ISkillCatalogService service) : ApiControll
     public async Task<ActionResult<SkillDto>> Get(Guid id, CancellationToken ct) => await service.GetSkillAsync(id, ct);
 
     [HttpPost, Authorize(Roles = Roles.Admin)]
-    public async Task<IActionResult> Create(SkillRequest request, CancellationToken ct)
+    public async Task<ActionResult<SkillDto>> Create(SkillRequest request, CancellationToken ct)
     {
         var skill = await service.CreateSkillAsync(request, ct);
         return CreatedAtAction(nameof(Get), new { id = skill.Id }, skill);
@@ -70,7 +70,7 @@ public sealed class ProfessionsController(IProfessionService service) : ApiContr
     public async Task<ActionResult<ProfessionDto>> Get(Guid id, CancellationToken ct) => await service.GetAsync(id, ct);
 
     [HttpPost, Authorize(Roles = Roles.Admin)]
-    public async Task<IActionResult> Create(ProfessionRequest request, CancellationToken ct)
+    public async Task<ActionResult<ProfessionDto>> Create(ProfessionRequest request, CancellationToken ct)
     {
         var p = await service.CreateAsync(request, ct);
         return CreatedAtAction(nameof(Get), new { id = p.Id }, p);
@@ -106,7 +106,7 @@ public sealed class CompaniesController(ICompanyService service) : ApiController
     public async Task<ActionResult<CompanyDto>> Get(Guid id, CancellationToken ct) => await service.GetAsync(id, ct);
 
     [HttpPost, Authorize(Roles = Roles.Employer)]
-    public async Task<IActionResult> Create(CompanyRequest request, CancellationToken ct)
+    public async Task<ActionResult<CompanyDto>> Create(CompanyRequest request, CancellationToken ct)
     {
         var company = await service.CreateAsync(request, ct);
         return CreatedAtAction(nameof(Get), new { id = company.Id }, company);
@@ -121,7 +121,7 @@ public sealed class CompaniesController(ICompanyService service) : ApiController
         Ok(await service.GetMembersAsync(id, ct));
 
     [HttpPost("{id:guid}/members"), Authorize(Roles = Roles.EmployerOrAdmin)]
-    public async Task<IActionResult> AddMember(Guid id, AddCompanyMemberRequest request, CancellationToken ct) =>
+    public async Task<ActionResult<CompanyMemberDto>> AddMember(Guid id, AddCompanyMemberRequest request, CancellationToken ct) =>
         Created201(await service.AddMemberAsync(id, request, ct));
 
     [HttpDelete("{id:guid}/members/{userId:guid}"), Authorize(Roles = Roles.EmployerOrAdmin)]

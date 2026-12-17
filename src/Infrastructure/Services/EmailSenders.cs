@@ -37,7 +37,8 @@ internal sealed class LoggingEmailSender(ILogger<LoggingEmailSender> logger) : I
     public Task SendAsync(string to, string subject, string htmlBody, CancellationToken ct = default)
     {
         logger.LogInformation("Email (SMTP is not configured) to {Recipient}: {Subject}", to, subject);
-        logger.LogDebug("Email body for {Recipient}: {Body}", to, htmlBody);
+        // SMTP не настроен (режим разработки): тело письма с токеном пишем в лог, чтобы ссылку можно было взять из логов.
+        logger.LogInformation("Email body for {Recipient}: {Body}", to, htmlBody);
         return Task.CompletedTask;
     }
 }

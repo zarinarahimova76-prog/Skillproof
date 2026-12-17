@@ -12,12 +12,12 @@ public sealed class AuthController(IAuthService auth) : ApiControllerBase
 {
     [HttpPost("register/candidate"), AllowAnonymous, EnableRateLimiting(ServiceCollectionExtensions.AuthPolicy)]
     [ProducesResponseType(typeof(RegisterResponse), StatusCodes.Status201Created)]
-    public async Task<IActionResult> RegisterCandidate(RegisterRequest request, CancellationToken ct) =>
+    public async Task<ActionResult<RegisterResponse>> RegisterCandidate(RegisterRequest request, CancellationToken ct) =>
         Created201(await auth.RegisterCandidateAsync(request, ct));
 
     [HttpPost("register/employer"), AllowAnonymous, EnableRateLimiting(ServiceCollectionExtensions.AuthPolicy)]
     [ProducesResponseType(typeof(RegisterResponse), StatusCodes.Status201Created)]
-    public async Task<IActionResult> RegisterEmployer(RegisterRequest request, CancellationToken ct) =>
+    public async Task<ActionResult<RegisterResponse>> RegisterEmployer(RegisterRequest request, CancellationToken ct) =>
         Created201(await auth.RegisterEmployerAsync(request, ct));
 
     [HttpPost("login"), AllowAnonymous, EnableRateLimiting(ServiceCollectionExtensions.AuthPolicy)]

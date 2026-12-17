@@ -25,7 +25,7 @@ public sealed class VacanciesController(IVacancyService vacancies, IJobApplicati
     public async Task<ActionResult<VacancyDto>> Get(Guid id, CancellationToken ct) => await vacancies.GetAsync(id, ct);
 
     [HttpPost, Authorize(Roles = Roles.EmployerOrAdmin)]
-    public async Task<IActionResult> Create(CreateVacancyRequest request, CancellationToken ct)
+    public async Task<ActionResult<VacancyDto>> Create(CreateVacancyRequest request, CancellationToken ct)
     {
         var v = await vacancies.CreateAsync(request, ct);
         return CreatedAtAction(nameof(Get), new { id = v.Id }, v);
@@ -46,7 +46,7 @@ public sealed class VacanciesController(IVacancyService vacancies, IJobApplicati
 
     /// <summary>Отклик кандидата на вакансию (повторный отклик запрещён).</summary>
     [HttpPost("{id:guid}/applications"), Authorize(Roles = Roles.Candidate)]
-    public async Task<IActionResult> Apply(Guid id, ApplyRequest request, CancellationToken ct) =>
+    public async Task<ActionResult<ApplicationDto>> Apply(Guid id, ApplyRequest request, CancellationToken ct) =>
         Created201(await applications.ApplyAsync(id, request, ct));
 
     /// <summary>Отклики на вакансию (для сотрудников компании).</summary>

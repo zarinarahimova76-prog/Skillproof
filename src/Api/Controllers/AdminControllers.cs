@@ -19,7 +19,7 @@ public sealed class AdminController(IUserAdminService admin) : ApiControllerBase
 
     /// <summary>Создаёт учётную запись проверяющего (Evaluator) или администратора.</summary>
     [HttpPost("users")]
-    public async Task<IActionResult> CreateStaff(CreateStaffUserRequest request, CancellationToken ct)
+    public async Task<ActionResult<UserDto>> CreateStaff(CreateStaffUserRequest request, CancellationToken ct)
     {
         var user = await admin.CreateStaffAsync(request, ct);
         return CreatedAtAction(nameof(GetUser), new { id = user.Id }, user);

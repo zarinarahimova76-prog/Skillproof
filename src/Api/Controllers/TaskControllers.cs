@@ -23,7 +23,7 @@ public sealed class TasksController(IPracticalTaskService tasks, IAssignmentServ
     public async Task<ActionResult<PracticalTaskDto>> Get(Guid id, CancellationToken ct) => await tasks.GetAsync(id, ct);
 
     [HttpPost, Authorize(Roles = Roles.AdminOrEvaluator)]
-    public async Task<IActionResult> Create(PracticalTaskRequest request, CancellationToken ct)
+    public async Task<ActionResult<PracticalTaskDto>> Create(PracticalTaskRequest request, CancellationToken ct)
     {
         var task = await tasks.CreateAsync(request, ct);
         return CreatedAtAction(nameof(Get), new { id = task.Id }, task);
@@ -47,7 +47,7 @@ public sealed class TasksController(IPracticalTaskService tasks, IAssignmentServ
 
     /// <summary>Кандидат получает задание (создаётся назначение со сроком выполнения).</summary>
     [HttpPost("{id:guid}/assignments"), Authorize(Roles = Roles.Candidate)]
-    public async Task<IActionResult> Take(Guid id, CancellationToken ct) => Created201(await assignments.TakeTaskAsync(id, ct));
+    public async Task<ActionResult<AssignmentDto>> Take(Guid id, CancellationToken ct) => Created201(await assignments.TakeTaskAsync(id, ct));
 }
 
 /// <summary>Назначения заданий и история отправок по ним.</summary>
@@ -74,7 +74,7 @@ public sealed class AssignmentsController(IAssignmentService assignments, ISubmi
 
     /// <summary>Создаёт черновик новой версии решения.</summary>
     [HttpPost("{id:guid}/submissions"), Authorize(Roles = Roles.Candidate)]
-    public async Task<IActionResult> CreateSubmission(Guid id, SubmissionContentRequest request, CancellationToken ct)
+    public async Task<ActionResult<SubmissionDto>> CreateSubmission(Guid id, SubmissionContentRequest request, CancellationToken ct)
     {
         var s = await submissions.CreateDraftAsync(id, request, ct);
         return CreatedAtAction("Get", "Submissions", new { id = s.Id, version = "1" }, s);
@@ -93,13 +93,13 @@ public sealed class SubmissionsController(ISubmissionService submissions, IAsses
         await submissions.UpdateDraftAsync(id, request, ct);
 
     [HttpPost("{id:guid}/links"), Authorize(Roles = Roles.Candidate)]
-    public async Task<IActionResult> AddLink(Guid id, AddLinkRequest request, CancellationToken ct) =>
+    public async Task<ActionResult<SubmissionDto>> AddLink(Guid id, AddLinkRequest request, CancellationToken ct) =>
         Created201(await submissions.AddLinkAsync(id, request, ct));
 
     [HttpPost("{id:guid}/files"), Authorize(Roles = Roles.Candidate), EnableRateLimiting(ServiceCollectionExtensions.UploadPolicy)]
     [RequestSizeLimit(11 * 1024 * 1024)]
     [Consumes("multipart/form-data")]
-    public async Task<IActionResult> AddFile(Guid id, IFormFile file, CancellationToken ct)
+    public async Task<ActionResult<SubmissionDto>> AddFile(Guid id, IFormFile file, CancellationToken ct)
     {
         if (file is null || file.Length == 0) return BadRequest(new ProblemDetails { Title = "File is required", Status = 400 });
         await using var stream = file.OpenReadStream();
@@ -127,7 +127,7 @@ public sealed class SubmissionsController(ISubmissionService submissions, IAsses
 
     /// <summary>Проверяющий берёт отправку на проверку — создаётся черновик оценки.</summary>
     [HttpPost("{id:guid}/review"), Authorize(Roles = Roles.AdminOrEvaluator)]
-    public async Task<IActionResult> StartReview(Guid id, CancellationToken ct) => Created201(await assessments.StartReviewAsync(id, ct));
+    public async Task<ActionResult<AssessmentDto>> StartReview(Guid id, CancellationToken ct) => Created201(await assessments.StartReviewAsync(id, ct));
 }
 
 /// <summary>Оценивание решений по критериям.</summary>

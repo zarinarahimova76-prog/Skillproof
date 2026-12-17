@@ -24,7 +24,7 @@ public sealed class CandidateProfileController(ICandidateProfileService service)
         await service.UpdateVisibilityAsync(request, ct);
 
     [HttpPost("experiences")]
-    public async Task<IActionResult> AddExperience(ExperienceRequest request, CancellationToken ct) =>
+    public async Task<ActionResult<ExperienceDto>> AddExperience(ExperienceRequest request, CancellationToken ct) =>
         Created201(await service.AddExperienceAsync(request, ct));
 
     [HttpPut("experiences/{id:guid}")]
@@ -39,7 +39,7 @@ public sealed class CandidateProfileController(ICandidateProfileService service)
     }
 
     [HttpPost("educations")]
-    public async Task<IActionResult> AddEducation(EducationRequest request, CancellationToken ct) =>
+    public async Task<ActionResult<EducationDto>> AddEducation(EducationRequest request, CancellationToken ct) =>
         Created201(await service.AddEducationAsync(request, ct));
 
     [HttpPut("educations/{id:guid}")]
@@ -63,7 +63,7 @@ public sealed class CandidateProfileController(ICandidateProfileService service)
         Ok(await service.GetSkillsAsync(true, ct));
 
     [HttpPost("skills")]
-    public async Task<IActionResult> AddSkill(AddCandidateSkillRequest request, CancellationToken ct) =>
+    public async Task<ActionResult<CandidateSkillDto>> AddSkill(AddCandidateSkillRequest request, CancellationToken ct) =>
         Created201(await service.AddSkillAsync(request, ct));
 
     [HttpPut("skills/{skillId:guid}")]
@@ -111,7 +111,7 @@ public sealed class FavoritesController(IFavoriteService service) : ApiControlle
         await service.GetAsync(query, ct);
 
     [HttpPost("{candidateProfileId:guid}")]
-    public async Task<IActionResult> Add(Guid candidateProfileId, FavoriteNoteRequest request, CancellationToken ct) =>
+    public async Task<ActionResult<FavoriteDto>> Add(Guid candidateProfileId, FavoriteNoteRequest request, CancellationToken ct) =>
         Created201(await service.AddAsync(candidateProfileId, request, ct));
 
     [HttpPut("{candidateProfileId:guid}")]

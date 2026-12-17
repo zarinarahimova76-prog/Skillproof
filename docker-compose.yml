@@ -31,6 +31,8 @@ services:
       Jwt__SigningKey: ${JWT_SIGNING_KEY:?Задайте JWT_SIGNING_KEY в .env}
       Database__Initialization: Migrate
       Swagger__Enabled: "true"
+      Auth__FrontendBaseUrl: ${FRONTEND_URL:-http://localhost:3000}
+      Cors__AllowedOrigins__0: ${FRONTEND_URL:-http://localhost:3000}
       Anthropic__ApiKey: ${ANTHROPIC_API_KEY:-}
       Anthropic__Model: ${ANTHROPIC_MODEL:-claude-sonnet-5-5}
       Bootstrap__AdminEmail: ${BOOTSTRAP_ADMIN_EMAIL:-}
@@ -45,6 +47,21 @@ services:
       timeout: 5s
       retries: 10
       start_period: 20s
+
+  frontend:
+    build:
+      context: frontend
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_PORT:-3000}:80"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
 
 volumes:
   pgdata:
