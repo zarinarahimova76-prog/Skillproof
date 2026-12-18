@@ -65,9 +65,6 @@ export function useAuth() {
   return c;
 }
 
-export function homeFor(user: User): string {
-  if (user.roles.includes("Admin")) return "/admin";
-  if (user.roles.includes("Evaluator")) return "/evaluator";
-  if (user.roles.includes("Employer")) return "/employer";
-  return "/tasks";
+export function homeFor(): string {
+  return "/home";
 }

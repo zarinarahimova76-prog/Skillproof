@@ -56,7 +56,7 @@ export function EvaluatorPage() {
           {mine.data?.items.length === 0 ? <Empty icon="clock">Оценок пока нет.</Empty> : (
             <ul className="space-y-2.5">{mine.data?.items.map((x) => (
               <li key={x.id}>
-                <Link to={`/evaluator/assessments/${x.id}`} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface p-4 transition-colors hover:border-accent">
+                <Link to={`/evaluator/assessments/${x.id}`} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface p-4 lift hover:border-accent">
                   <div><div className="font-medium">{x.taskTitle}</div><div className="text-sm text-muted">{x.candidateName}</div></div>
                   <div className="flex items-center gap-3"><ScoreBar value={x.percent} compact /><Badge tone={x.status === "Completed" ? "green" : "amber"}>{assessmentStatusLabel[x.status]}</Badge></div>
                 </Link>

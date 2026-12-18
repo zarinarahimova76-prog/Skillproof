@@ -16,7 +16,7 @@ export function LoginPage() {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const u = await a.run(() => login(email.trim(), password));
-    if (u) nav(homeFor(u), { replace: true });
+    if (u) nav(homeFor(), { replace: true });
   };
 
   return (

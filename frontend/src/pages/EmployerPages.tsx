@@ -146,7 +146,7 @@ export function EmployerPage() {
             <ul className="space-y-2">
               {vac.data?.items.map((v) => (
                 <li key={v.id}><Link to={`/employer/vacancies/${v.id}`} className="block">
-                  <Card className="transition-colors hover:border-accent">
+                  <Card className="lift hover:border-accent">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div><div className="font-semibold">{v.title}</div><div className="text-xs text-muted">{v.companyName} · {fmtDate(v.publishedAt)}</div></div>
                       <div className="flex items-center gap-2"><Badge>{`Откликов: ${v.applicationsCount ?? 0}`}</Badge><Badge tone={v.status === "Published" ? "green" : "slate"}>{vacancyStatusLabel[v.status]}</Badge></div>

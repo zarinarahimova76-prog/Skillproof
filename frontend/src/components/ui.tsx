@@ -94,10 +94,10 @@ export function SectionTitle({ children, aside }: { children: ReactNode; aside?:
 
 export function PageHeader({ title, subtitle, actions, eyebrow }: { title: string; subtitle?: string; actions?: ReactNode; eyebrow?: string }) {
   return (
-    <div className="mb-7 flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
       <div className="min-w-0">
-        {eyebrow && <div className="eyebrow mb-1.5">{eyebrow}</div>}
-        <h1 className="text-3xl sm:text-[2rem]">{title}</h1>
+        {eyebrow && <div className="eyebrow mb-2 flex items-center gap-2"><span className="h-2 w-2 rounded-[2px] bg-accent" />{eyebrow}</div>}
+        <h1 className="text-4xl sm:text-5xl">{title}</h1>
         {subtitle && <p className="mt-1.5 max-w-2xl text-[15px] text-muted">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -106,9 +106,10 @@ export function PageHeader({ title, subtitle, actions, eyebrow }: { title: strin
 }
 
 /* ───────── Кнопки ───────── */
-type Variant = "primary" | "secondary" | "danger" | "ai" | "ghost";
+type Variant = "primary" | "secondary" | "danger" | "ai" | "ghost" | "signal";
 const variants: Record<Variant, string> = {
-  primary: "bg-accent text-on-accent hover:bg-accent-strong disabled:opacity-50",
+  primary: "btn-glow bg-accent text-on-accent hover:bg-accent-strong disabled:opacity-50",
+  signal: "btn-glow bg-signal font-semibold text-[#0a1f17] hover:brightness-95 disabled:opacity-50",
   secondary: "border border-line-strong bg-surface text-ink hover:bg-sunken disabled:opacity-50",
   danger: "bg-danger text-white hover:opacity-90 disabled:opacity-50 dark:text-[#2a0805]",
   ai: "border border-accent/50 bg-accent-soft text-accent-ink hover:border-accent disabled:opacity-50",
@@ -245,9 +246,9 @@ export function Timeline({ items }: { items: { id: string; title: ReactNode; met
 
 export function Stat({ value, label }: { value: ReactNode; label: string }) {
   return (
-    <div className="rounded-lg border border-line bg-surface p-4">
-      <div className="num text-4xl font-semibold leading-none">{value}</div>
-      <div className="mt-2 text-sm text-muted">{label}</div>
+    <div className="lift rounded-lg border border-line bg-surface p-5">
+      <div className="num text-5xl font-semibold leading-none">{value}</div>
+      <div className="mt-3 text-sm text-muted">{label}</div>
     </div>
   );
 }
@@ -354,3 +355,20 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 }
 
 export const grid2 = "grid gap-4 sm:grid-cols-2";
+
+/** Кольцо прогресса с числом по центру. */
+export function ProgressRing({ value, size = 132, stroke = 10, label }: { value: number; size?: number; stroke?: number; label?: ReactNode }) {
+  const v = Math.max(0, Math.min(100, value));
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  return (
+    <div className="relative grid place-items-center" style={{ width: size, height: size }} role="img" aria-label={`${Math.round(v)}%`}>
+      <svg width={size} height={size} className="-rotate-90">
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="currentColor" strokeOpacity=".18" strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--signal)" strokeWidth={stroke} strokeLinecap="round"
+          strokeDasharray={c} className="ring-draw" style={{ "--len": c, "--off": c * (1 - v / 100), strokeDashoffset: c * (1 - v / 100) } as React.CSSProperties} />
+      </svg>
+      <div className="absolute inset-0 grid place-items-center text-center">{label}</div>
+    </div>
+  );
+}

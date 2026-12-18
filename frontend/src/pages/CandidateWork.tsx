@@ -48,7 +48,7 @@ export function MyAssignmentsPage() {
           <ul className="grid gap-3">
             {q.data?.items.map((a) => (
               <li key={a.id}>
-                <Link to={`/my/assignments/${a.id}`} className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-line bg-surface p-4 transition-colors hover:border-accent sm:p-5">
+                <Link to={`/my/assignments/${a.id}`} className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-line bg-surface p-4 lift hover:border-accent sm:p-5">
                   <div className="min-w-0">
                     <div className="font-serif text-lg font-semibold">{a.taskTitle}</div>
                     <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
@@ -237,7 +237,7 @@ export function MyResultsPage() {
           ) : (
             <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {verified.map((s) => (
-                <li key={s.skillId} className="rounded-lg border border-line bg-surface p-5">
+                <li key={s.skillId} className="cert rounded-lg border p-5">
                   <div className="flex items-start justify-between gap-3">
                     <div><div className="font-serif text-xl font-semibold leading-tight">{s.skillName}</div><div className="mt-0.5 text-xs text-muted">{s.categoryName}</div></div>
                     <Seal size={40} animate />

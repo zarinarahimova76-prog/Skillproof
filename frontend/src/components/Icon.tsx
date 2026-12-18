@@ -22,6 +22,11 @@ const P = {
   briefcase: "M4 8h16v11H4V8Zm5 0V5h6v3M4 13h16",
   clock: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm0 4v4.5l3 1.5",
   alert: "M12 4 2.5 20h19L12 4Zm0 6v4.5m0 2.5v.2",
+  home: "M4 11l8-7 8 7v9H4v-9Zm5 9v-6h6v6",
+  send: "M4 12l16-8-6 16-3-7-7-1Z",
+  logout: "M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10M6 12h9",
+  grid: "M4 4h6v6H4V4Zm10 0h6v6h-6V4ZM4 14h6v6H4v-6Zm10 0h6v6h-6v-6Z",
+  trend: "M4 17l5-5 4 4 7-8m0 0h-5m5 0v5",
   inbox: "M4 13h4l1.5 3h5L16 13h4M4 13l2.5-8h11L20 13v6H4v-6Z",
 } as const;
 export type IconName = keyof typeof P;

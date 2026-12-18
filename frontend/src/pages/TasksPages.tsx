@@ -56,7 +56,7 @@ export function TasksPage() {
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {q.data?.items.map((t) => (
               <li key={t.id}>
-                <Link to={`/tasks/${t.id}`} className="group flex h-full flex-col rounded-lg border border-line bg-surface p-5 transition-colors hover:border-accent">
+                <Link to={`/tasks/${t.id}`} className="group flex h-full flex-col rounded-lg border border-line bg-surface p-5 lift hover:border-accent">
                   <div className="flex items-center justify-between gap-2">
                     <Difficulty value={t.difficulty} />
                     {staff && <Badge tone={t.status === "Published" ? "green" : "slate"}>{taskStatusLabel[t.status]}</Badge>}

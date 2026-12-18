@@ -6,12 +6,12 @@ import { ThemeToggle } from "./Layout";
 export function AuthShell({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
   return (
     <div className="grid min-h-screen lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-      <aside className="relative hidden flex-col justify-between overflow-hidden bg-[#0f1f18] p-10 text-[#eceee6] lg:flex">
-        <div className="ruled pointer-events-none absolute inset-0 opacity-[.07]" style={{ backgroundImage: "linear-gradient(#fff 1px, transparent 1px)" }} />
+      <aside className="mesh grain relative hidden flex-col justify-between p-10 text-[#eceee6] lg:flex">
+        <div className="grid-bg pointer-events-none absolute inset-0 -z-10" />
         <Link to="/" className="relative"><Wordmark className="text-[#eceee6]" /></Link>
         <div className="relative max-w-sm">
           <Seal size={72} animate />
-          <p className="mt-6 font-serif text-3xl leading-tight">Навык, который видно по работе, а не по строчке в резюме.</p>
+          <p className="mt-6 font-serif text-4xl leading-tight">Навык, который видно <span className="gradient-text">по работе</span>, а не по строчке в резюме.</p>
           <p className="mt-4 text-sm text-[#9fb3a8]">Выполните задание, получите проверку эксперта и печать подтверждения на профиле.</p>
         </div>
         <p className="relative text-xs text-[#7d9387]">© SkillProof</p>

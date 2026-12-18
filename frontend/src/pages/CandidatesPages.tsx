@@ -29,7 +29,7 @@ export function FavButton({ id, fav, onChanged }: { id: string; fav: boolean; on
 
 export function CandidateCard({ c, onFav }: { c: Item; onFav?: () => void }) {
   return (
-    <li className="rounded-lg border border-line bg-surface p-4 transition-colors hover:border-accent sm:p-5">
+    <li className="rounded-lg border border-line bg-surface p-4 lift hover:border-accent sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 items-start gap-4">
           <Avatar name={c.fullName ?? ""} size={48} />

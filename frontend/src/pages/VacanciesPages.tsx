@@ -37,7 +37,7 @@ export function VacanciesPage() {
           <ul className="grid gap-3">
             {q.data?.items.map((v) => (
               <li key={v.id}>
-                <Link to={`/vacancies/${v.id}`} className="group block rounded-lg border border-line bg-surface p-5 transition-colors hover:border-accent">
+                <Link to={`/vacancies/${v.id}`} className="group block rounded-lg border border-line bg-surface p-5 lift hover:border-accent">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
                       <h3 className="text-xl group-hover:text-accent-ink">{v.title}</h3>

@@ -15,19 +15,20 @@ import { CandidateDetailPage, CandidatesPage, FavoritesPage } from "./pages/Cand
 import { AssessmentPage, EvaluatorPage, TaskEditorPage } from "./pages/EvaluatorPages";
 import { AdminPage } from "./pages/AdminPage";
 import { LandingPage } from "./pages/Landing";
+import { DashboardPage } from "./pages/Dashboard";
 
 function Guard({ roles, children }: { roles?: Role[]; children: ReactNode }) {
   const { user, loading, hasRole } = useAuth();
   if (loading) return <div className="grid min-h-screen place-items-center"><Spinner className="h-10 w-10" /></div>;
   if (!user) return <Navigate to="/login" replace />;
-  if (roles && !hasRole(...roles)) return <Navigate to={homeFor(user)} replace />;
+  if (roles && !hasRole(...roles)) return <Navigate to={homeFor()} replace />;
   return <>{children}</>;
 }
 
 function Home() {
   const { user, loading } = useAuth();
   if (loading) return <div className="grid min-h-screen place-items-center"><Spinner className="h-8 w-8" /></div>;
-  return user ? <Navigate to={homeFor(user)} replace /> : <LandingPage />;
+  return user ? <Navigate to={homeFor()} replace /> : <LandingPage />;
 }
 
 const g = (el: ReactNode, roles?: Role[]) => <Guard roles={roles}>{el}</Guard>;
@@ -43,6 +44,7 @@ export default function App() {
       <Route path="/reset-password" element={<ResetPasswordPage />} />
 
       <Route element={g(<Layout />)}>
+        <Route path="/home" element={<DashboardPage />} />
         <Route path="/account" element={<AccountPage />} />
         <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/tasks" element={<TasksPage />} />

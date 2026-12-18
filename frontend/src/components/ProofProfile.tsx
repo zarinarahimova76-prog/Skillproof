@@ -35,7 +35,7 @@ export function ProofProfile({ d, actions, contacts, share = true }: { d: ProofD
 
   return (
     <article className="space-y-8">
-      <header className="rounded-xl border border-line bg-surface p-6 sm:p-8">
+      <header className="cert rounded-2xl border p-6 sm:p-9">
         <div className="flex flex-wrap items-start justify-between gap-6">
           <div className="flex min-w-0 items-start gap-5">
             <Avatar name={d.name} size={72} />
@@ -72,7 +72,7 @@ export function ProofProfile({ d, actions, contacts, share = true }: { d: ProofD
             {verified.length === 0 ? <p className="rounded-lg border border-dashed border-line-strong p-6 text-sm text-muted">Подтверждённых навыков пока нет.</p> : (
               <ul className="grid gap-4 sm:grid-cols-2">
                 {verified.map((s) => (
-                  <li key={s.skillId} className="rounded-lg border border-line bg-surface p-5">
+                  <li key={s.skillId} className="cert rounded-lg border p-5">
                     <div className="flex items-start justify-between gap-3">
                       <div><div className="font-serif text-lg font-semibold leading-tight">{s.skillName}</div><div className="mt-0.5 text-xs text-muted">{s.categoryName}</div></div>
                       <Seal size={34} animate />
