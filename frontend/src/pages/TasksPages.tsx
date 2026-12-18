@@ -4,6 +4,7 @@ import { client, unwrap, type Schemas } from "../api/client";
 import { Icon } from "../components/Icon";
 import { Alert, Badge, Button, Card, Check, Empty, Field, Input, Loader, LinkButton, PageHeader, Pager, SectionTitle, Select, cx } from "../components/ui";
 import { useAuth } from "../lib/auth";
+import { Reveal } from "../lib/fx";
 import { useAction, useLoad } from "../lib/hooks";
 import { difficultyLabel, fmtDate, options, taskStatusLabel } from "../lib/labels";
 
@@ -54,8 +55,8 @@ export function TasksPage() {
       <Loader loading={q.loading} error={q.error} onRetry={q.reload} rows={4}>
         {q.data?.items.length === 0 ? <Empty icon="search">Заданий не найдено. Попробуйте изменить фильтры.</Empty> : (
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {q.data?.items.map((t) => (
-              <li key={t.id}>
+            {q.data?.items.map((t, i) => (
+              <Reveal as="li" key={t.id} delay={(i % 6) * 70}>
                 <Link to={`/tasks/${t.id}`} className="group flex h-full flex-col rounded-lg border border-line bg-surface p-5 lift hover:border-accent">
                   <div className="flex items-center justify-between gap-2">
                     <Difficulty value={t.difficulty} />
@@ -68,7 +69,7 @@ export function TasksPage() {
                     <span>{fmtDate(t.publishedAt ?? t.createdAt)}</span>
                   </div>
                 </Link>
-              </li>
+              </Reveal>
             ))}
           </ul>
         )}

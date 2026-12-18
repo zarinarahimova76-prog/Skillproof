@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { client, downloadFile, unwrap, uploadFile, type Schemas } from "../api/client";
 import { Icon } from "../components/Icon";
 import { Alert, Badge, Button, Card, Confirm, Empty, Field, Input, LevelMeter, Loader, LinkButton, PageHeader, Pager, ScoreBar, Seal, SectionTitle, Select, Textarea, cx } from "../components/ui";
+import { SealCelebration } from "../lib/fx";
 import { useAction, useLoad } from "../lib/hooks";
 import { assessmentStatusLabel, assignmentStatusLabel, fmtDate, fmtDateTime, options, skillLevelLabel, submissionStatusLabel } from "../lib/labels";
 import { Difficulty } from "./TasksPages";
@@ -161,6 +162,12 @@ export function AssignmentPage() {
   const reloadAll = () => { asg.reload(); subs.reload(); };
   const as = asg.data;
   const list = (subs.data ?? []) as Schemas["Submissions.SubmissionDto"][];
+  const sealKey = `sp.sealed.${id}`;
+  const [celebrate, setCelebrate] = useState(false);
+  useEffect(() => {
+    if (as?.status === "Completed" && !localStorage.getItem(sealKey)) setCelebrate(true);
+  }, [as?.status, sealKey]);
+  const closeCelebrate = () => { localStorage.setItem(sealKey, "1"); setCelebrate(false); };
   const canStart = as && ["Assigned", "InProgress", "RevisionRequested"].includes(as.status) && list.every((s) => s.status !== "Draft");
 
   const newDraft = () => a.run(async () => { await unwrap(client.POST("/api/v1/assignments/{id}/submissions", { params: { path: { id }, }, body: { content: "" } })); reloadAll(); });
@@ -169,6 +176,7 @@ export function AssignmentPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
+      {celebrate && <SealCelebration skill={as?.taskTitle ?? undefined} onClose={closeCelebrate} />}
       <Link to="/my/assignments" className="mb-4 inline-flex items-center gap-1 text-sm text-muted hover:text-ink">← Мои решения</Link>
       <Loader loading={asg.loading} error={asg.error} onRetry={asg.reload}>
         {as && (

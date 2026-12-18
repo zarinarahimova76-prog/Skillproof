@@ -4,6 +4,7 @@ import { client, unwrap, type Schemas } from "../api/client";
 import { Icon } from "../components/Icon";
 import { Alert, Badge, Button, Card, Confirm, Empty, Field, Input, LinkButton, Loader, PageHeader, Pager, SectionTitle, Select, Textarea } from "../components/ui";
 import { useAuth } from "../lib/auth";
+import { Reveal } from "../lib/fx";
 import { useAction, useLoad } from "../lib/hooks";
 import { applicationStatusLabel, employmentLabel, fmtDate, fmtSalary, options, seniorityLabel, skillLevelLabel, vacancyStatusLabel, workFormatLabel } from "../lib/labels";
 
@@ -35,8 +36,8 @@ export function VacanciesPage() {
       <Loader loading={q.loading} error={q.error} onRetry={q.reload}>
         {q.data?.items.length === 0 ? <Empty icon="briefcase">Вакансий не найдено. Попробуйте изменить фильтры.</Empty> : (
           <ul className="grid gap-3">
-            {q.data?.items.map((v) => (
-              <li key={v.id}>
+            {q.data?.items.map((v, i) => (
+              <Reveal as="li" key={v.id} delay={(i % 6) * 70}>
                 <Link to={`/vacancies/${v.id}`} className="group block rounded-lg border border-line bg-surface p-5 lift hover:border-accent">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
@@ -50,7 +51,7 @@ export function VacanciesPage() {
                     {v.skillNames.map((s) => <Badge key={s} tone="green">{s}</Badge>)}
                   </div>
                 </Link>
-              </li>
+              </Reveal>
             ))}
           </ul>
         )}

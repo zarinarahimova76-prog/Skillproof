@@ -4,7 +4,7 @@ import { client, unwrap, type Schemas } from "../api/client";
 import { useAiEnabled } from "../components/AiStatus";
 import { Icon } from "../components/Icon";
 import { ProofProfile } from "../components/ProofProfile";
-import { AiNote, Alert, Badge, Button, Card, Check, Empty, Field, Input, LinkButton, Loader, PageHeader, ScoreBar, SectionTitle, Select, Tabs, Textarea, VerifiedBadge, cx } from "../components/ui";
+import { AiNote, Alert, Badge, Button, Card, Check, Empty, Field, Input, LinkButton, Loader, PageHeader, ProgressRing, ScoreBar, SectionTitle, Select, Tabs, Textarea, VerifiedBadge, cx } from "../components/ui";
 import { useAuth } from "../lib/auth";
 import { useAction, useLoad } from "../lib/hooks";
 import { educationLabel, fmtDate, options, skillLevelLabel, visibilityLabel } from "../lib/labels";
@@ -226,13 +226,18 @@ function Overview({ p, go }: { p: Profile; go: (t: Tab) => void }) {
   const done = checks.filter((c) => c.ok).length;
   return (
     <div className="space-y-6">
-      <Card>
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div><SectionTitle>Готовность профиля</SectionTitle>
-            <p className="-mt-2 text-sm text-muted">Заполненный профиль с подтверждёнными навыками чаще попадает в выдачу работодателей.</p></div>
-          <div className="num text-4xl font-semibold">{done}<span className="text-xl text-muted">/{checks.length}</span></div>
+      <section className="mesh grain relative rounded-2xl p-6 text-white sm:p-8">
+        <div className="grid-bg pointer-events-none absolute inset-0 -z-10" />
+        <div className="flex flex-wrap items-center gap-8">
+          <ProgressRing value={(done / checks.length) * 100} size={120} label={<div className="num text-4xl font-semibold">{done}<span className="text-lg text-[#9fb3a8]">/{checks.length}</span></div>} />
+          <div className="min-w-0 flex-1">
+            <div className="eyebrow mb-2 !text-signal">Готовность профиля</div>
+            <h2 className="text-3xl leading-tight sm:text-4xl">{done === checks.length ? "Профиль готов на 100%" : "Ещё немного, и профиль заиграет"}</h2>
+            <p className="mt-2 text-[#b9cbc0]">Заполненный профиль с подтверждёнными навыками чаще попадает в выдачу работодателей.</p>
+          </div>
         </div>
-        <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-sunken"><div className="h-full rounded-full bg-accent transition-[width] duration-700" style={{ width: `${(done / checks.length) * 100}%` }} /></div>
+      </section>
+      <Card>
         <ul className="mt-5 grid gap-2 sm:grid-cols-2">
           {checks.map((c) => (
             <li key={c.label}>
