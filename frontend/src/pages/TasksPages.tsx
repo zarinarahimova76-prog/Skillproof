@@ -6,7 +6,7 @@ import { Alert, Badge, Button, Card, Check, Empty, Field, Input, Loader, LinkBut
 import { useAuth } from "../lib/auth";
 import { Reveal } from "../lib/fx";
 import { useAction, useLoad } from "../lib/hooks";
-import { difficultyLabel, fmtDate, options, taskStatusLabel } from "../lib/labels";
+import { assignmentStatusLabel, difficultyLabel, fmtDate, options, taskStatusLabel } from "../lib/labels";
 
 export const diffTone = (d: Schemas["Enums.TaskDifficulty"]) => ({ Easy: "green", Medium: "blue", Hard: "amber", Expert: "red" } as const)[d];
 const DIFF_N = { Easy: 1, Medium: 2, Hard: 3, Expert: 4 } as const;
@@ -86,6 +86,10 @@ export function TaskDetailPage() {
   const q = useLoad(() => unwrap(client.GET("/api/v1/tasks/{id}", { params: { path: { id } } })), [id]);
   const a = useAction();
   const t = q.data;
+  const mine = useLoad(async () => hasRole("Candidate")
+    ? unwrap(client.GET("/api/v1/assignments/mine", { params: { query: { Page: 1, PageSize: 100 } } }))
+    : null, [id]);
+  const existing = mine.data?.items.find((x) => x.taskId === id);
 
   const take = async () => {
     const asg = await a.run(() => unwrap(client.POST("/api/v1/tasks/{id}/assignments", { params: { path: { id } } })));
@@ -133,7 +137,13 @@ export function TaskDetailPage() {
                     <div><dt className="eyebrow">Подтверждаемые навыки</dt><dd className="mt-1.5 flex flex-wrap gap-1.5">{t.skills.map((s) => <Badge key={s.skillId} tone="green">{s.name}</Badge>)}</dd></div>
                     <div><dt className="eyebrow">Опубликовано</dt><dd className="mt-1">{fmtDate(t.publishedAt)}</dd></div>
                   </dl>
-                  {hasRole("Candidate") && t.status === "Published" && <Button className="mt-5 min-h-11 w-full" onClick={take} busy={a.busy}>Взять задание</Button>}
+                  {hasRole("Candidate") && existing && (
+                    <div className="mt-5">
+                      <p className="mb-2 text-sm text-muted">Вы уже взяли это задание: {assignmentStatusLabel[existing.status].toLowerCase()}.</p>
+                      <LinkButton to={`/my/assignments/${existing.id}`} className="min-h-11 w-full">Открыть моё решение</LinkButton>
+                    </div>
+                  )}
+                  {hasRole("Candidate") && !existing && !mine.loading && t.status === "Published" && <Button className="mt-5 min-h-11 w-full" onClick={take} busy={a.busy}>Взять задание</Button>}
                   {hasRole("Evaluator", "Admin") && (
                     <div className="mt-5 flex flex-col gap-2">
                       {t.status === "Draft" && <Button onClick={() => act("publish")} busy={a.busy}>Опубликовать</Button>}
