@@ -14,6 +14,7 @@ import { EmployerPage, VacancyManagePage } from "./pages/EmployerPages";
 import { CandidateDetailPage, CandidatesPage, FavoritesPage } from "./pages/CandidatesPages";
 import { AssessmentPage, EvaluatorPage, TaskEditorPage } from "./pages/EvaluatorPages";
 import { AdminPage } from "./pages/AdminPage";
+import { LandingPage } from "./pages/Landing";
 
 function Guard({ roles, children }: { roles?: Role[]; children: ReactNode }) {
   const { user, loading, hasRole } = useAuth();
@@ -25,8 +26,8 @@ function Guard({ roles, children }: { roles?: Role[]; children: ReactNode }) {
 
 function Home() {
   const { user, loading } = useAuth();
-  if (loading) return null;
-  return <Navigate to={user ? homeFor(user) : "/login"} replace />;
+  if (loading) return <div className="grid min-h-screen place-items-center"><Spinner className="h-8 w-8" /></div>;
+  return user ? <Navigate to={homeFor(user)} replace /> : <LandingPage />;
 }
 
 const g = (el: ReactNode, roles?: Role[]) => <Guard roles={roles}>{el}</Guard>;
@@ -34,6 +35,7 @@ const g = (el: ReactNode, roles?: Role[]) => <Guard roles={roles}>{el}</Guard>;
 export default function App() {
   return (
     <Routes>
+      <Route path="/" element={<Home />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/confirm-email" element={<ConfirmEmailPage />} />
@@ -41,7 +43,6 @@ export default function App() {
       <Route path="/reset-password" element={<ResetPasswordPage />} />
 
       <Route element={g(<Layout />)}>
-        <Route index element={<Home />} />
         <Route path="/account" element={<AccountPage />} />
         <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/tasks" element={<TasksPage />} />
@@ -66,7 +67,7 @@ export default function App() {
         <Route path="/evaluator/assessments/:id" element={g(<AssessmentPage />, ["Evaluator", "Admin"])} />
 
         <Route path="/admin" element={g(<AdminPage />, ["Admin"])} />
-        <Route path="*" element={<div className="py-16 text-center text-slate-500">Страница не найдена</div>} />
+        <Route path="*" element={<div className="py-20 text-center"><div className="num text-6xl text-accent">404</div><p className="mt-3 text-muted">Такой страницы нет. Возможно, ссылка устарела.</p></div>} />
       </Route>
     </Routes>
   );

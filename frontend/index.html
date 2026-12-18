@@ -3,9 +3,25 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>SkillProof — подтверждённые навыки и работа</title>
+    <title>SkillProof — навыки, подтверждённые делом</title>
+    <meta name="description" content="SkillProof: выполняйте практические задания, получайте проверку от экспертов и подтверждайте навыки. Работодатели находят кандидатов по доказательствам, а не по заявлениям в резюме." />
+    <meta name="theme-color" content="#f5f2ea" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0d130f" media="(prefers-color-scheme: dark)" />
+    <meta property="og:title" content="SkillProof — навыки, подтверждённые делом" />
+    <meta property="og:description" content="Практические задания, проверка экспертами и печать подтверждения на каждом навыке." />
+    <meta property="og:type" content="website" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script>
+      (function () {
+        try {
+          var s = localStorage.getItem("sp.theme");
+          var t = s || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+          document.documentElement.setAttribute("data-theme", t);
+        } catch (e) {}
+      })();
+    </script>
   </head>
-  <body class="bg-slate-50 text-slate-900">
+  <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

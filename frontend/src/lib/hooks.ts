@@ -38,7 +38,7 @@ export function useAction() {
     setBusy(true); setError(undefined); setOk(undefined);
     try {
       const r = await fn();
-      if (success) setOk(success);
+      if (success) { setOk(success); window.dispatchEvent(new CustomEvent("sp:toast", { detail: { kind: "success", text: success } })); }
       return r;
     } catch (e) {
       setError(errorText(e));
