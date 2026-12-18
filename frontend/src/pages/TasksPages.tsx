@@ -1,12 +1,24 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { client, unwrap, type Schemas } from "../api/client";
-import { Alert, Badge, Button, Card, Empty, Field, grid2, Input, Loader, PageHeader, Pager, Select } from "../components/ui";
+import { Icon } from "../components/Icon";
+import { Alert, Badge, Button, Card, Check, Empty, Field, Input, Loader, LinkButton, PageHeader, Pager, SectionTitle, Select, cx } from "../components/ui";
 import { useAuth } from "../lib/auth";
 import { useAction, useLoad } from "../lib/hooks";
 import { difficultyLabel, fmtDate, options, taskStatusLabel } from "../lib/labels";
 
 export const diffTone = (d: Schemas["Enums.TaskDifficulty"]) => ({ Easy: "green", Medium: "blue", Hard: "amber", Expert: "red" } as const)[d];
+const DIFF_N = { Easy: 1, Medium: 2, Hard: 3, Expert: 4 } as const;
+
+/** Сложность: четыре точки и подпись. */
+export function Difficulty({ value }: { value: Schemas["Enums.TaskDifficulty"] }) {
+  return (
+    <span className="inline-flex items-center gap-2 text-xs font-medium text-muted" role="img" aria-label={`Сложность: ${difficultyLabel[value]}`}>
+      <span className="flex gap-0.5">{[1, 2, 3, 4].map((i) => <span key={i} className={cx("h-1.5 w-3 rounded-[1px]", i <= DIFF_N[value] ? "bg-accent" : "bg-line")} />)}</span>
+      {difficultyLabel[value]}
+    </span>
+  );
+}
 
 export function TasksPage() {
   const { hasRole } = useAuth();
@@ -22,42 +34,43 @@ export function TasksPage() {
   const q = useLoad(() => unwrap(client.GET("/api/v1/tasks", { params: { query: {
     Page: page, PageSize: 12, Search: search || undefined, Difficulty: difficulty || undefined, SkillId: skillId || undefined,
     Status: staff ? status || undefined : undefined, MineOnly: staff ? mine : undefined } } })), [page, search, difficulty, skillId, status, mine]);
+  const reset = (fn: () => void) => { fn(); setPage(1); };
 
   return (
     <div>
-      <PageHeader title="Каталог практических заданий" subtitle="Выполните задание — эксперт оценит работу, а навык станет подтверждённым"
-        actions={staff ? <Link className="rounded-lg bg-brand-600 px-3.5 py-2 text-sm font-medium text-white hover:bg-brand-700" to="/evaluator/tasks/new">+ Новое задание</Link> : undefined} />
-      <Card className="mb-4">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Field label="Поиск"><Input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Название или описание" /></Field>
-          <Field label="Сложность"><Select value={difficulty} onChange={(v) => { setDifficulty(v); setPage(1); }} placeholder="Любая" options={options(difficultyLabel)} /></Field>
-          <Field label="Навык">
-            <Select value={skillId} onChange={(v) => { setSkillId(v); setPage(1); }} placeholder="Любой"
-              options={(skills.data?.items ?? []).map((s) => ({ value: s.id, label: s.name ?? "" }))} />
-          </Field>
-          {staff && (
-            <Field label="Статус"><Select value={status} onChange={(v) => { setStatus(v); setPage(1); }} placeholder="Любой" options={options(taskStatusLabel)} /></Field>
-          )}
-        </div>
-        {staff && <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={mine} onChange={(e) => { setMine(e.target.checked); setPage(1); }} /> Только мои задания</label>}
-      </Card>
-      <Loader loading={q.loading} error={q.error} onRetry={q.reload}>
-        {q.data?.items.length === 0 ? <Empty>Заданий не найдено. Измените фильтры.</Empty> : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <PageHeader eyebrow="Каталог" title="Практические задания" subtitle="Выполните задание, эксперт оценит работу, и навык получит печать подтверждения."
+        actions={staff ? <LinkButton variant="primary" to="/evaluator/tasks/new"><Icon name="plus" size={16} />Новое задание</LinkButton> : undefined} />
+      <div className="mb-6 grid gap-3 rounded-lg border border-line bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Field label="Поиск"><Input type="search" value={search} onChange={(e) => reset(() => setSearch(e.target.value))} placeholder="Название или описание" /></Field>
+        <Field label="Сложность"><Select value={difficulty} onChange={(v) => reset(() => setDifficulty(v))} placeholder="Любая" options={options(difficultyLabel)} /></Field>
+        <Field label="Навык">
+          <Select value={skillId} onChange={(v) => reset(() => setSkillId(v))} placeholder="Любой" options={(skills.data?.items ?? []).map((s) => ({ value: s.id, label: s.name ?? "" }))} />
+        </Field>
+        {staff
+          ? <Field label="Статус"><Select value={status} onChange={(v) => reset(() => setStatus(v))} placeholder="Любой" options={options(taskStatusLabel)} /></Field>
+          : <div />}
+        {staff && <div className="sm:col-span-2 lg:col-span-4"><Check label="Только мои задания" checked={mine} onChange={(v) => reset(() => setMine(v))} /></div>}
+      </div>
+      <Loader loading={q.loading} error={q.error} onRetry={q.reload} rows={4}>
+        {q.data?.items.length === 0 ? <Empty icon="search">Заданий не найдено. Попробуйте изменить фильтры.</Empty> : (
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {q.data?.items.map((t) => (
-              <Link key={t.id} to={`/tasks/${t.id}`} className="group">
-                <Card className="h-full transition group-hover:border-brand-500 group-hover:shadow-md">
-                  <div className="mb-2 flex flex-wrap gap-2">
-                    <Badge tone={diffTone(t.difficulty)}>{difficultyLabel[t.difficulty]}</Badge>
+              <li key={t.id}>
+                <Link to={`/tasks/${t.id}`} className="group flex h-full flex-col rounded-lg border border-line bg-surface p-5 transition-colors hover:border-accent">
+                  <div className="flex items-center justify-between gap-2">
+                    <Difficulty value={t.difficulty} />
                     {staff && <Badge tone={t.status === "Published" ? "green" : "slate"}>{taskStatusLabel[t.status]}</Badge>}
                   </div>
-                  <h3 className="font-semibold group-hover:text-brand-700">{t.title}</h3>
-                  <div className="mt-2 flex flex-wrap gap-1">{t.skillNames.map((s) => <Badge key={s} tone="violet">{s}</Badge>)}</div>
-                  <p className="mt-3 text-xs text-slate-500">Срок: {t.durationDays} дн. · {fmtDate(t.publishedAt ?? t.createdAt)}</p>
-                </Card>
-              </Link>
+                  <h3 className="mt-3 text-xl leading-snug group-hover:text-accent-ink">{t.title}</h3>
+                  <div className="mt-3 flex flex-wrap gap-1.5">{t.skillNames.map((s) => <Badge key={s} tone="slate">{s}</Badge>)}</div>
+                  <div className="mt-auto flex items-center justify-between pt-5 text-xs text-muted">
+                    <span className="inline-flex items-center gap-1"><Icon name="clock" size={13} />{t.durationDays} дн. на выполнение</span>
+                    <span>{fmtDate(t.publishedAt ?? t.createdAt)}</span>
+                  </div>
+                </Link>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
         {q.data && <Pager page={q.data.page} totalPages={q.data.totalPages} onPage={setPage} />}
       </Loader>
@@ -79,54 +92,56 @@ export function TaskDetailPage() {
   };
   const act = async (kind: "publish" | "archive") => {
     const path = kind === "publish" ? "/api/v1/tasks/{id}/publish" : "/api/v1/tasks/{id}/archive";
-    await a.run(() => unwrap(client.POST(path, { params: { path: { id } } })));
+    await a.run(() => unwrap(client.POST(path, { params: { path: { id } } })), kind === "publish" ? "Задание опубликовано" : "Задание отправлено в архив");
     q.reload();
   };
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="mx-auto max-w-5xl">
+      <Link to="/tasks" className="mb-4 inline-flex items-center gap-1 text-sm text-muted hover:text-ink">← Все задания</Link>
       <Loader loading={q.loading} error={q.error} onRetry={q.reload}>
         {t && (
           <>
-            <PageHeader title={t.title ?? ""} subtitle={`Автор: ${t.authorName ?? "—"}${t.professionName ? " · " + t.professionName : ""}`}
-              actions={<>
-                <Badge tone={diffTone(t.difficulty)}>{difficultyLabel[t.difficulty]}</Badge>
-                <Badge tone={t.status === "Published" ? "green" : "slate"}>{taskStatusLabel[t.status]}</Badge>
-              </>} />
-            {a.error && <div className="mb-3"><Alert>{a.error}</Alert></div>}
-            <div className="grid gap-4 lg:grid-cols-3">
-              <div className="space-y-4 lg:col-span-2">
-                <Card><h2 className="mb-2 font-semibold">Описание</h2><p className="whitespace-pre-wrap text-sm text-slate-700">{t.description}</p></Card>
-                {t.instructions && <Card><h2 className="mb-2 font-semibold">Инструкции</h2><p className="whitespace-pre-wrap text-sm text-slate-700">{t.instructions}</p></Card>}
+            <PageHeader eyebrow={t.professionName ?? "Практическое задание"} title={t.title ?? ""} subtitle={`Автор: ${t.authorName ?? "—"}`}
+              actions={<>{t.status !== "Published" && <Badge tone="slate">{taskStatusLabel[t.status]}</Badge>}<Difficulty value={t.difficulty} /></>} />
+            {a.error && <div className="mb-4"><Alert>{a.error}</Alert></div>}
+            <div className="grid gap-6 lg:grid-cols-[1fr_18rem]">
+              <div className="space-y-6">
+                <Card><SectionTitle>Описание</SectionTitle><p className="whitespace-pre-wrap leading-relaxed">{t.description}</p></Card>
+                {t.instructions && <Card><SectionTitle>Инструкции</SectionTitle><p className="whitespace-pre-wrap leading-relaxed">{t.instructions}</p></Card>}
                 <Card>
-                  <h2 className="mb-3 font-semibold">Критерии оценки (максимум {t.totalMaxScore} баллов)</h2>
-                  <ul className="divide-y divide-slate-100 text-sm">
+                  <SectionTitle aside={<span className="text-sm text-muted">максимум <span className="num font-semibold text-ink">{t.totalMaxScore}</span> баллов</span>}>Критерии оценки</SectionTitle>
+                  <ul className="divide-y divide-line">
                     {t.criteria.map((c) => (
-                      <li key={c.id} className="flex items-start justify-between gap-3 py-2">
-                        <div><div className="font-medium">{c.name}</div>{c.description && <div className="text-slate-600">{c.description}</div>}{c.skillName && <Badge tone="violet">{c.skillName}</Badge>}</div>
-                        <span className="shrink-0 tabular-nums text-slate-700">до {c.maxScore}</span>
+                      <li key={c.id} className="flex items-start justify-between gap-4 py-3">
+                        <div className="min-w-0">
+                          <div className="font-medium">{c.name}</div>
+                          {c.description && <div className="mt-0.5 text-sm text-muted">{c.description}</div>}
+                          {c.skillName && <div className="mt-1.5"><Badge>{c.skillName}</Badge></div>}
+                        </div>
+                        <span className="num shrink-0 text-lg font-semibold">{c.maxScore}<span className="ml-0.5 text-xs font-normal text-muted">б.</span></span>
                       </li>
                     ))}
                   </ul>
                 </Card>
               </div>
-              <div className="space-y-4">
+              <aside className="lg:sticky lg:top-24 lg:self-start">
                 <Card>
-                  <dl className={`${grid2} !grid-cols-1 gap-2 text-sm`}>
-                    <div><dt className="text-slate-500">Срок выполнения</dt><dd>{t.durationDays} дн.</dd></div>
-                    <div><dt className="text-slate-500">Проверяемые навыки</dt><dd className="mt-1 flex flex-wrap gap-1">{t.skills.map((s) => <Badge key={s.skillId} tone="violet">{s.name}</Badge>)}</dd></div>
-                    <div><dt className="text-slate-500">Опубликовано</dt><dd>{fmtDate(t.publishedAt)}</dd></div>
+                  <dl className="space-y-4 text-sm">
+                    <div><dt className="eyebrow">Срок выполнения</dt><dd className="num mt-1 text-2xl font-semibold">{t.durationDays} <span className="font-sans text-sm font-normal text-muted">дн.</span></dd></div>
+                    <div><dt className="eyebrow">Подтверждаемые навыки</dt><dd className="mt-1.5 flex flex-wrap gap-1.5">{t.skills.map((s) => <Badge key={s.skillId} tone="green">{s.name}</Badge>)}</dd></div>
+                    <div><dt className="eyebrow">Опубликовано</dt><dd className="mt-1">{fmtDate(t.publishedAt)}</dd></div>
                   </dl>
-                  {hasRole("Candidate") && t.status === "Published" && <Button className="mt-4 w-full" onClick={take} busy={a.busy}>Взять задание</Button>}
+                  {hasRole("Candidate") && t.status === "Published" && <Button className="mt-5 min-h-11 w-full" onClick={take} busy={a.busy}>Взять задание</Button>}
                   {hasRole("Evaluator", "Admin") && (
-                    <div className="mt-4 flex flex-col gap-2">
+                    <div className="mt-5 flex flex-col gap-2">
                       {t.status === "Draft" && <Button onClick={() => act("publish")} busy={a.busy}>Опубликовать</Button>}
                       {t.status === "Published" && <Button variant="secondary" onClick={() => act("archive")} busy={a.busy}>В архив</Button>}
-                      {t.status === "Archived" && <p className="text-xs text-slate-500">Задание в архиве.</p>}
+                      {t.status === "Archived" && <p className="text-xs text-muted">Задание в архиве.</p>}
                     </div>
                   )}
                 </Card>
-              </div>
+              </aside>
             </div>
           </>
         )}

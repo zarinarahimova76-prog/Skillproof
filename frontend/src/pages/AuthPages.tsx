@@ -20,15 +20,15 @@ export function LoginPage() {
   };
 
   return (
-    <AuthShell title="Вход в SkillProof" subtitle="Подтверждайте навыки и находите работу">
+    <AuthShell title="С возвращением" subtitle="Войдите, чтобы продолжить подтверждать навыки">
       <form onSubmit={submit} className="space-y-4">
         {a.error && <Alert>{a.error}</Alert>}
         <Field label="E-mail"><Input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
         <Field label="Пароль"><Input type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
-        <Button type="submit" busy={a.busy} className="w-full">Войти</Button>
+        <Button type="submit" busy={a.busy} className="min-h-11 w-full">Войти</Button>
         <div className="flex justify-between text-sm">
-          <Link className="text-brand-700 hover:underline" to="/forgot-password">Забыли пароль?</Link>
-          <Link className="text-brand-700 hover:underline" to="/register">Регистрация</Link>
+          <Link className="font-medium text-accent-ink underline-offset-4 hover:underline" to="/forgot-password">Забыли пароль?</Link>
+          <Link className="font-medium text-accent-ink underline-offset-4 hover:underline" to="/register">Регистрация</Link>
         </div>
       </form>
     </AuthShell>
@@ -53,8 +53,8 @@ export function RegisterPage() {
     <AuthShell title="Проверьте почту">
       <div className="space-y-4 text-sm">
         <Alert kind="success">Мы отправили письмо со ссылкой подтверждения на {f.email}.</Alert>
-        <p className="text-slate-600">Если SMTP на сервере не настроен, ссылка подтверждения записывается в лог API: <code className="rounded bg-slate-100 px-1">docker compose logs api</code>.</p>
-        <Link to="/login" className="text-brand-700 hover:underline">Перейти ко входу</Link>
+        <p className="text-muted">Если SMTP на сервере не настроен, ссылка подтверждения записывается в лог API: <code className="rounded bg-sunken px-1.5 py-0.5 text-xs">docker compose logs api</code>.</p>
+        <Link to="/login" className="font-medium text-accent-ink underline-offset-4 hover:underline">Перейти ко входу</Link>
       </div>
     </AuthShell>
   );
@@ -62,10 +62,12 @@ export function RegisterPage() {
   return (
     <AuthShell title="Регистрация" subtitle="Создайте аккаунт кандидата или работодателя">
       <form onSubmit={submit} className="space-y-4">
-        <div className="grid grid-cols-2 gap-2 rounded-lg bg-slate-100 p-1 text-sm font-medium" role="tablist">
-          {(["candidate", "employer"] as const).map((k) => (
-            <button key={k} type="button" role="tab" aria-selected={kind === k} onClick={() => setKind(k)}
-              className={`rounded-md py-2 ${kind === k ? "bg-white shadow-sm" : "text-slate-600"}`}>{k === "candidate" ? "Я кандидат" : "Я работодатель"}</button>
+        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Тип аккаунта">
+          {([["candidate", "Я кандидат", "Подтверждаю навыки"], ["employer", "Я работодатель", "Ищу специалистов"]] as const).map(([k, t, d]) => (
+            <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => setKind(k)}
+              className={`rounded-lg border p-3 text-left transition-colors ${kind === k ? "border-accent bg-accent-soft" : "border-line-strong hover:bg-sunken"}`}>
+              <span className="block text-sm font-semibold">{t}</span><span className="text-xs text-muted">{d}</span>
+            </button>
           ))}
         </div>
         {a.error && <Alert>{a.error}</Alert>}
@@ -77,8 +79,8 @@ export function RegisterPage() {
         <Field label="Пароль" hint="Не короче 8 символов, с заглавной и строчной буквой и цифрой">
           <Input type="password" required minLength={8} autoComplete="new-password" value={f.password} onChange={set("password")} />
         </Field>
-        <Button type="submit" busy={a.busy} className="w-full">Создать аккаунт</Button>
-        <p className="text-center text-sm">Уже есть аккаунт? <Link className="text-brand-700 hover:underline" to="/login">Войти</Link></p>
+        <Button type="submit" busy={a.busy} className="min-h-11 w-full">Создать аккаунт</Button>
+        <p className="text-center text-sm">Уже есть аккаунт? <Link className="font-medium text-accent-ink underline-offset-4 hover:underline" to="/login">Войти</Link></p>
       </form>
     </AuthShell>
   );
@@ -104,8 +106,8 @@ export function ConfirmEmailPage() {
   return (
     <AuthShell title="Подтверждение e-mail">
       {state === "loading" && <div className="flex justify-center"><Spinner className="h-8 w-8" /></div>}
-      {state === "ok" && <div className="space-y-4"><Alert kind="success">E-mail подтверждён. Теперь можно войти.</Alert><Link className="text-brand-700 hover:underline" to="/login">Войти</Link></div>}
-      {state === "error" && <div className="space-y-4"><Alert>{msg}</Alert><Link className="text-brand-700 hover:underline" to="/login">Ко входу</Link></div>}
+      {state === "ok" && <div className="space-y-4"><Alert kind="success">E-mail подтверждён. Теперь можно войти.</Alert><Link className="font-medium text-accent-ink underline-offset-4 hover:underline" to="/login">Войти</Link></div>}
+      {state === "error" && <div className="space-y-4"><Alert>{msg}</Alert><Link className="font-medium text-accent-ink underline-offset-4 hover:underline" to="/login">Ко входу</Link></div>}
     </AuthShell>
   );
 }
@@ -125,7 +127,7 @@ export function ForgotPasswordPage() {
         {a.ok && <Alert kind="success">{a.ok}</Alert>}
         <Field label="E-mail"><Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
         <Button type="submit" busy={a.busy} className="w-full">Отправить ссылку</Button>
-        <Link className="block text-center text-sm text-brand-700 hover:underline" to="/login">Назад ко входу</Link>
+        <Link className="block text-center text-sm font-medium text-accent-ink underline-offset-4 hover:underline" to="/login">Назад ко входу</Link>
       </form>
     </AuthShell>
   );

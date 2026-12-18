@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
 import { client, unwrap } from "../api/client";
-import { Alert, Badge, Button, Card, Empty, Field, Input, Loader, PageHeader, Pager } from "../components/ui";
+import { Icon } from "../components/Icon";
+import { Alert, Avatar, Badge, Button, Card, Check, Confirm, Empty, Field, Input, Loader, PageHeader, Pager, SectionTitle } from "../components/ui";
 import { useAuth } from "../lib/auth";
 import { useAction, useLoad } from "../lib/hooks";
 import { fmtDateTime, roleLabel } from "../lib/labels";
@@ -11,38 +11,50 @@ export function AccountPage() {
   const a = useAction();
   const [cur, setCur] = useState("");
   const [next, setNext] = useState("");
+  const [confirm, setConfirm] = useState(false);
+  const name = `${user?.firstName ?? ""} ${user?.lastName ?? ""}`.trim();
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const r = await a.run(() => unwrap(client.POST("/api/v1/auth/change-password", { body: { currentPassword: cur, newPassword: next } })), "Пароль изменён.");
+    const r = await a.run(() => unwrap(client.POST("/api/v1/auth/change-password", { body: { currentPassword: cur, newPassword: next } })), "Пароль изменён");
     if (r !== undefined) { setCur(""); setNext(""); }
   };
 
   return (
-    <div className="mx-auto max-w-xl space-y-5">
-      <PageHeader title="Аккаунт" />
+    <div className="mx-auto max-w-2xl space-y-6">
+      <PageHeader title="Аккаунт" eyebrow="Настройки" />
       <Card>
-        <dl className="grid grid-cols-[8rem_1fr] gap-y-2 text-sm">
-          <dt className="text-slate-500">Имя</dt><dd>{user?.firstName} {user?.lastName}</dd>
-          <dt className="text-slate-500">E-mail</dt><dd>{user?.email} {user?.emailConfirmed ? <Badge tone="green">подтверждён</Badge> : <Badge tone="amber">не подтверждён</Badge>}</dd>
-          <dt className="text-slate-500">Роли</dt><dd>{user?.roles.map((r) => roleLabel[r] ?? r).join(", ")}</dd>
-        </dl>
+        <div className="flex items-center gap-4">
+          <Avatar name={name} size={56} />
+          <div className="min-w-0">
+            <div className="font-serif text-xl font-semibold">{name}</div>
+            <div className="truncate text-sm text-muted">{user?.email}</div>
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {user?.roles.map((r) => <Badge key={r}>{roleLabel[r] ?? r}</Badge>)}
+              {user?.emailConfirmed ? <Badge tone="green">e-mail подтверждён</Badge> : <Badge tone="amber">e-mail не подтверждён</Badge>}
+            </div>
+          </div>
+        </div>
       </Card>
       <Card>
-        <h2 className="mb-3 font-semibold">Смена пароля</h2>
+        <SectionTitle>Смена пароля</SectionTitle>
         <form onSubmit={submit} className="space-y-3">
           {a.error && <Alert>{a.error}</Alert>}
-          {a.ok && <Alert kind="success">{a.ok}</Alert>}
           <Field label="Текущий пароль"><Input type="password" required autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} /></Field>
-          <Field label="Новый пароль"><Input type="password" required minLength={8} autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} /></Field>
+          <Field label="Новый пароль" hint="Не короче 8 символов, с заглавной и строчной буквой и цифрой">
+            <Input type="password" required minLength={8} autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
+          </Field>
           <Button type="submit" busy={a.busy}>Сменить пароль</Button>
         </form>
       </Card>
       <Card>
-        <h2 className="mb-2 font-semibold">Сессии</h2>
-        <p className="mb-3 text-sm text-slate-600">Завершить вход на всех устройствах (все refresh-токены будут отозваны).</p>
-        <Button variant="danger" onClick={async () => { await client.POST("/api/v1/auth/logout-all"); await logout(); }}>Выйти везде</Button>
+        <SectionTitle>Сессии</SectionTitle>
+        <p className="mb-4 text-sm text-muted">Завершить вход на всех устройствах. Все токены обновления будут отозваны.</p>
+        <Button variant="danger" onClick={() => setConfirm(true)}>Выйти на всех устройствах</Button>
       </Card>
+      <Confirm open={confirm} title="Выйти везде?" confirmLabel="Выйти везде" onClose={() => setConfirm(false)}
+        text="Сессии на всех устройствах, включая это, будут завершены. Придётся войти заново."
+        onConfirm={async () => { await client.POST("/api/v1/auth/logout-all"); await logout(); }} />
     </div>
   );
 }
@@ -55,35 +67,33 @@ export function NotificationsPage() {
   const changed = () => window.dispatchEvent(new Event("sp:notifications-changed"));
 
   const read = async (id: string) => { await a.run(() => unwrap(client.POST("/api/v1/notifications/{id}/read", { params: { path: { id } } }))); changed(); q.reload(); };
-  const readAll = async () => { await a.run(() => unwrap(client.POST("/api/v1/notifications/read-all"))); changed(); q.reload(); };
+  const readAll = async () => { await a.run(() => unwrap(client.POST("/api/v1/notifications/read-all")), "Все уведомления прочитаны"); changed(); q.reload(); };
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader title="Уведомления" actions={<>
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={unreadOnly} onChange={(e) => { setUnreadOnly(e.target.checked); setPage(1); }} /> Только непрочитанные</label>
+      <PageHeader title="Уведомления" eyebrow="Лента событий" actions={<>
+        <Check label="Только непрочитанные" checked={unreadOnly} onChange={(v) => { setUnreadOnly(v); setPage(1); }} />
         <Button variant="secondary" onClick={readAll} busy={a.busy}>Прочитать все</Button>
       </>} />
       {a.error && <Alert>{a.error}</Alert>}
       <Loader loading={q.loading} error={q.error} onRetry={q.reload}>
-        {q.data && q.data.items.length === 0 ? <Empty>Уведомлений нет</Empty> : (
-          <ul className="space-y-2">
+        {q.data && q.data.items.length === 0 ? <Empty icon="bell">{unreadOnly ? "Непрочитанных уведомлений нет" : "Пока тихо. Здесь появятся новости об оценках, откликах и заданиях."}</Empty> : (
+          <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
             {q.data?.items.map((n) => (
-              <li key={n.id} className={`rounded-xl border p-3 ${n.isRead ? "border-slate-200 bg-white" : "border-brand-100 bg-brand-50"}`}>
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <div className="font-medium">{n.title}</div>
-                    <div className="text-sm text-slate-700">{n.message}</div>
-                    <div className="mt-1 text-xs text-slate-500">{fmtDateTime(n.createdAt)}</div>
-                  </div>
-                  {!n.isRead && <Button variant="ghost" onClick={() => read(n.id)}>Прочитано</Button>}
+              <li key={n.id} className="flex items-start gap-3 p-4">
+                <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.isRead ? "bg-line-strong" : "bg-accent"}`} aria-label={n.isRead ? "Прочитано" : "Новое"} />
+                <div className="min-w-0 flex-1">
+                  <div className={n.isRead ? "font-medium text-muted" : "font-semibold"}>{n.title}</div>
+                  <div className="text-sm text-muted">{n.message}</div>
+                  <div className="mt-1 flex items-center gap-1 text-xs text-muted"><Icon name="clock" size={12} />{fmtDateTime(n.createdAt)}</div>
                 </div>
+                {!n.isRead && <Button variant="ghost" onClick={() => read(n.id)}>Прочитано</Button>}
               </li>
             ))}
           </ul>
         )}
         {q.data && <Pager page={q.data.page} totalPages={q.data.totalPages} onPage={setPage} />}
       </Loader>
-      <p className="mt-6 text-center text-xs text-slate-400"><Link to="/">На главную</Link></p>
     </div>
   );
 }

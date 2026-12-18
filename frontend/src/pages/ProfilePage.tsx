@@ -1,7 +1,10 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import { client, unwrap, type Schemas } from "../api/client";
 import { useAiEnabled } from "../components/AiStatus";
-import { AiNote, Alert, Badge, Button, Card, Empty, Field, Input, Loader, PageHeader, ScoreBar, Select, Textarea } from "../components/ui";
+import { Icon } from "../components/Icon";
+import { ProofProfile } from "../components/ProofProfile";
+import { AiNote, Alert, Badge, Button, Card, Check, Empty, Field, Input, LinkButton, Loader, PageHeader, ScoreBar, SectionTitle, Select, Tabs, Textarea, VerifiedBadge, cx } from "../components/ui";
 import { useAuth } from "../lib/auth";
 import { useAction, useLoad } from "../lib/hooks";
 import { educationLabel, fmtDate, options, skillLevelLabel, visibilityLabel } from "../lib/labels";
@@ -27,14 +30,14 @@ function BasicForm({ p, onSaved }: { p: Profile; onSaved: () => void }) {
         salaryCurrency: nul(f.salaryCurrency ?? ""), openToWork: f.openToWork, phone: nul(f.phone ?? ""),
         gitHubUrl: nul(f.gitHubUrl ?? ""), linkedInUrl: nul(f.linkedInUrl ?? "") } }));
       await reloadUser(); onSaved();
-    }, "Профиль сохранён.");
+    }, "Профиль сохранён");
   };
 
   return (
     <Card>
-      <h2 className="mb-3 font-semibold">Основное</h2>
+      <SectionTitle>Основное</SectionTitle>
       <form onSubmit={submit} className="space-y-3">
-        {a.error && <Alert>{a.error}</Alert>}{a.ok && <Alert kind="success">{a.ok}</Alert>}
+        {a.error && <Alert>{a.error}</Alert>}
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Имя"><Input required value={f.firstName ?? ""} onChange={(e) => set("firstName", e.target.value)} /></Field>
           <Field label="Фамилия"><Input required value={f.lastName ?? ""} onChange={(e) => set("lastName", e.target.value)} /></Field>
@@ -53,7 +56,7 @@ function BasicForm({ p, onSaved }: { p: Profile; onSaved: () => void }) {
           <Field label="GitHub"><Input type="url" value={f.gitHubUrl ?? ""} onChange={(e) => set("gitHubUrl", e.target.value)} /></Field>
           <Field label="LinkedIn"><Input type="url" value={f.linkedInUrl ?? ""} onChange={(e) => set("linkedInUrl", e.target.value)} /></Field>
         </div>
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.openToWork} onChange={(e) => set("openToWork", e.target.checked)} /> Открыт к предложениям</label>
+        <Check label="Открыт к предложениям" checked={f.openToWork} onChange={(v) => set("openToWork", v)} />
         <Button type="submit" busy={a.busy}>Сохранить</Button>
       </form>
     </Card>
@@ -66,14 +69,14 @@ function VisibilityCard({ p, onSaved }: { p: Profile; onSaved: () => void }) {
   const [show, setShow] = useState(p.showContacts);
   return (
     <Card>
-      <h2 className="mb-1 font-semibold">Видимость для работодателей</h2>
-      <p className="mb-3 text-sm text-slate-600">По умолчанию профиль скрыт. Чтобы работодатели находили вас в поиске, откройте профиль.</p>
-      {a.error && <Alert>{a.error}</Alert>}{a.ok && <Alert kind="success">{a.ok}</Alert>}
+      <SectionTitle>Видимость для работодателей</SectionTitle>
+      <p className="mb-3 text-sm text-muted">По умолчанию профиль скрыт. Чтобы работодатели находили вас в поиске, откройте профиль.</p>
+      {a.error && <Alert>{a.error}</Alert>}
       <div className="mt-2 grid gap-3 sm:grid-cols-2">
         <Field label="Кто видит профиль"><Select value={v} onChange={(x) => x && setV(x)} options={options(visibilityLabel)} /></Field>
-        <label className="flex items-end gap-2 pb-2 text-sm"><input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} /> Показывать контакты в поиске</label>
+        <div className="flex items-end pb-2"><Check label="Показывать контакты в поиске" checked={show} onChange={setShow} /></div>
       </div>
-      <Button className="mt-3" busy={a.busy} onClick={() => a.run(async () => { await unwrap(client.PUT("/api/v1/candidates/me/visibility", { body: { visibility: v, showContacts: show } })); onSaved(); }, "Настройки видимости сохранены.")}>Сохранить</Button>
+      <Button className="mt-3" busy={a.busy} onClick={() => a.run(async () => { await unwrap(client.PUT("/api/v1/candidates/me/visibility", { body: { visibility: v, showContacts: show } })); onSaved(); }, "Настройки видимости сохранены")}>Сохранить</Button>
     </Card>
   );
 }
@@ -94,16 +97,16 @@ function SkillsCard({ p, onSaved }: { p: Profile; onSaved: () => void }) {
 
   return (
     <Card>
-      <h2 className="mb-3 font-semibold">Навыки</h2>
+      <SectionTitle>Навыки</SectionTitle>
       {a.error && <div className="mb-2"><Alert>{a.error}</Alert></div>}
-      {p.skills.length === 0 ? <Empty>Добавьте навыки, чтобы потом подтвердить их заданиями</Empty> : (
-        <ul className="mb-4 divide-y divide-slate-100">
+      {p.skills.length === 0 ? <Empty icon="shield">Добавьте навыки, которыми владеете. Подтвердить их можно заданиями из каталога.</Empty> : (
+        <ul className="mb-4 divide-y divide-line">
           {p.skills.map((s) => (
             <li key={s.skillId} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-              <div><span className="font-medium">{s.skillName}</span> <span className="text-slate-500">· заявлен: {(s.declaredLevel ? skillLevelLabel[s.declaredLevel] : "—")}{s.yearsOfExperience != null ? `, ${s.yearsOfExperience} лет` : ""}</span></div>
+              <div><span className="font-medium">{s.skillName}</span> <span className="text-muted">· заявлен: {(s.declaredLevel ? skillLevelLabel[s.declaredLevel] : "—")}{s.yearsOfExperience != null ? `, ${s.yearsOfExperience} лет` : ""}</span></div>
               <div className="flex items-center gap-3">
-                {s.isVerified ? <><Badge tone="green">✓ {skillLevelLabel[s.verifiedLevel!]}</Badge><ScoreBar value={s.verifiedScore ?? 0} /></> : <Badge>не подтверждён</Badge>}
-                <button className="text-red-600 hover:underline" onClick={() => del(s.skillId)}>Удалить</button>
+                {s.isVerified ? <><VerifiedBadge>{skillLevelLabel[s.verifiedLevel!]}</VerifiedBadge><ScoreBar value={s.verifiedScore ?? 0} compact /></> : <Badge>не подтверждён</Badge>}
+                <button className="text-danger hover:underline" onClick={() => del(s.skillId)}>Удалить</button>
               </div>
             </li>
           ))}
@@ -129,14 +132,14 @@ function ExperienceCard({ p, onSaved }: { p: Profile; onSaved: () => void }) {
   const del = (id: string) => a.run(async () => { await unwrap(client.DELETE("/api/v1/candidates/me/experiences/{id}", { params: { path: { id } } })); onSaved(); });
   return (
     <Card>
-      <h2 className="mb-3 font-semibold">Опыт работы</h2>
+      <SectionTitle>Опыт работы</SectionTitle>
       {a.error && <div className="mb-2"><Alert>{a.error}</Alert></div>}
-      <ul className="mb-4 divide-y divide-slate-100 text-sm">
+      <ul className="mb-4 divide-y divide-line text-sm">
         {p.experiences.map((e) => (
-          <li key={e.id} className="flex justify-between gap-3 py-2"><div><div className="font-medium">{e.position} — {e.companyName}</div><div className="text-slate-500">{fmtDate(e.startDate)} – {e.endDate ? fmtDate(e.endDate) : "по настоящее время"}</div>{e.description && <div className="text-slate-700">{e.description}</div>}</div>
-            <button className="text-red-600 hover:underline" onClick={() => del(e.id)}>Удалить</button></li>
+          <li key={e.id} className="flex justify-between gap-3 py-2"><div><div className="font-medium">{e.position} — {e.companyName}</div><div className="text-muted">{fmtDate(e.startDate)} – {e.endDate ? fmtDate(e.endDate) : "по настоящее время"}</div>{e.description && <div className="text-ink">{e.description}</div>}</div>
+            <button className="text-danger hover:underline" onClick={() => del(e.id)}>Удалить</button></li>
         ))}
-        {p.experiences.length === 0 && <li className="py-2 text-slate-500">Пока пусто</li>}
+        {p.experiences.length === 0 && <li className="py-2 text-muted">Пока пусто</li>}
       </ul>
       <div className="grid gap-3 sm:grid-cols-2">
         <Input placeholder="Компания" value={f.companyName} onChange={(e) => setF({ ...f, companyName: e.target.value })} />
@@ -160,14 +163,14 @@ function EducationCard({ p, onSaved }: { p: Profile; onSaved: () => void }) {
   const del = (id: string) => a.run(async () => { await unwrap(client.DELETE("/api/v1/candidates/me/educations/{id}", { params: { path: { id } } })); onSaved(); });
   return (
     <Card>
-      <h2 className="mb-3 font-semibold">Образование</h2>
+      <SectionTitle>Образование</SectionTitle>
       {a.error && <div className="mb-2"><Alert>{a.error}</Alert></div>}
-      <ul className="mb-4 divide-y divide-slate-100 text-sm">
+      <ul className="mb-4 divide-y divide-line text-sm">
         {p.educations.map((e) => (
-          <li key={e.id} className="flex justify-between gap-3 py-2"><div><div className="font-medium">{e.institution}</div><div className="text-slate-500">{educationLabel[e.level]}{e.fieldOfStudy ? ` · ${e.fieldOfStudy}` : ""} · {e.startYear}–{e.endYear ?? "…"}</div></div>
-            <button className="text-red-600 hover:underline" onClick={() => del(e.id)}>Удалить</button></li>
+          <li key={e.id} className="flex justify-between gap-3 py-2"><div><div className="font-medium">{e.institution}</div><div className="text-muted">{educationLabel[e.level]}{e.fieldOfStudy ? ` · ${e.fieldOfStudy}` : ""} · {e.startYear}–{e.endYear ?? "…"}</div></div>
+            <button className="text-danger hover:underline" onClick={() => del(e.id)}>Удалить</button></li>
         ))}
-        {p.educations.length === 0 && <li className="py-2 text-slate-500">Пока пусто</li>}
+        {p.educations.length === 0 && <li className="py-2 text-muted">Пока пусто</li>}
       </ul>
       <div className="grid gap-3 sm:grid-cols-2">
         <Input placeholder="Учебное заведение" value={f.institution} onChange={(e) => setF({ ...f, institution: e.target.value })} />
@@ -189,18 +192,18 @@ function AiTipsCard() {
   const [tips, setTips] = useState<Schemas["Ai.AiProfileTipsDto"] | null>(null);
   const tone = (p?: string | null) => (p === "high" ? "red" : p === "low" ? "slate" : "amber");
   return (
-    <Card className="border-violet-200 bg-gradient-to-br from-violet-50 to-white">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div><h2 className="font-semibold">✨ AI-подсказки по профилю</h2><p className="text-sm text-slate-600">Советы, как сделать профиль заметнее для работодателей</p></div>
+    <Card className="border-accent/40 bg-accent-soft/40">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div><SectionTitle>Подсказки AI по профилю</SectionTitle><p className="-mt-2 text-sm text-muted">Советы, как сделать профиль заметнее для работодателей.</p></div>
         <Button variant="ai" busy={a.busy} disabled={!enabled} title={enabled ? undefined : "AI не настроен на сервере"}
           onClick={async () => setTips((await a.run(() => unwrap(client.POST("/api/v1/ai/profile/tips")))) ?? null)}>Получить советы</Button>
       </div>
-      {!enabled && <p className="mt-2 text-xs text-slate-500">AI-функции отключены: на сервере не задан ключ ANTHROPIC_API_KEY.</p>}
+      {!enabled && <p className="mt-2 text-xs text-muted">AI-функции отключены: на сервере не задан ключ ANTHROPIC_API_KEY.</p>}
       {a.error && <div className="mt-3"><Alert>{a.error}</Alert></div>}
       {tips && (
-        <div className="mt-3 space-y-2">
+        <div className="mt-4 space-y-3">
           <ul className="space-y-2">{tips.tips.map((t, i) => (
-            <li key={i} className="rounded-lg border border-violet-100 bg-white p-3 text-sm"><div className="mb-1 flex items-center gap-2"><Badge tone={tone(t.priority)}>{t.priority === "high" ? "важно" : t.priority === "low" ? "по желанию" : "полезно"}</Badge><span className="font-medium">{t.area}</span></div>{t.tip}</li>
+            <li key={i} className="rounded-md border border-line bg-surface p-3 text-sm"><div className="mb-1 flex items-center gap-2"><Badge tone={tone(t.priority)}>{t.priority === "high" ? "важно" : t.priority === "low" ? "по желанию" : "полезно"}</Badge><span className="font-medium">{t.area}</span></div>{t.tip}</li>
           ))}</ul>
           <AiNote>{tips.notice}</AiNote>
         </div>
@@ -209,20 +212,91 @@ function AiTipsCard() {
   );
 }
 
+function Overview({ p, go }: { p: Profile; go: (t: Tab) => void }) {
+  const checks: { ok: boolean; label: string; tab: Tab }[] = [
+    { ok: !!p.headline, label: "Заголовок профиля", tab: "basic" },
+    { ok: !!p.summary, label: "Рассказ о себе", tab: "basic" },
+    { ok: !!p.professionId, label: "Профессия", tab: "basic" },
+    { ok: !!p.city || !!p.country, label: "Локация", tab: "basic" },
+    { ok: p.skills.length > 0, label: "Добавлены навыки", tab: "skills" },
+    { ok: p.verifiedSkillsCount > 0, label: "Есть подтверждённый навык", tab: "skills" },
+    { ok: p.experiences.length > 0, label: "Опыт работы", tab: "career" },
+    { ok: p.visibility !== "Private", label: "Профиль открыт работодателям", tab: "visibility" },
+  ];
+  const done = checks.filter((c) => c.ok).length;
+  return (
+    <div className="space-y-6">
+      <Card>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div><SectionTitle>Готовность профиля</SectionTitle>
+            <p className="-mt-2 text-sm text-muted">Заполненный профиль с подтверждёнными навыками чаще попадает в выдачу работодателей.</p></div>
+          <div className="num text-4xl font-semibold">{done}<span className="text-xl text-muted">/{checks.length}</span></div>
+        </div>
+        <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-sunken"><div className="h-full rounded-full bg-accent transition-[width] duration-700" style={{ width: `${(done / checks.length) * 100}%` }} /></div>
+        <ul className="mt-5 grid gap-2 sm:grid-cols-2">
+          {checks.map((c) => (
+            <li key={c.label}>
+              <button type="button" onClick={() => go(c.tab)} className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm hover:bg-sunken">
+                <span className={cx("grid h-5 w-5 shrink-0 place-items-center rounded-full border", c.ok ? "border-accent bg-accent text-on-accent" : "border-line-strong")}>{c.ok && <Icon name="check" size={12} strokeWidth={3} />}</span>
+                <span className={c.ok ? "text-muted line-through decoration-line-strong" : "font-medium"}>{c.label}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </Card>
+      <AiTipsCard />
+    </div>
+  );
+}
+
+type Tab = "overview" | "basic" | "skills" | "career" | "visibility";
+
 export function ProfilePage() {
   const q = useLoad(() => unwrap(client.GET("/api/v1/candidates/me")), []);
+  const [tab, setTab] = useState<Tab>("overview");
   return (
-    <div className="mx-auto max-w-4xl space-y-5">
-      <PageHeader title="Мой профиль" subtitle="Заполненный профиль и подтверждённые навыки повышают шансы на приглашение" />
+    <div className="mx-auto max-w-4xl">
+      <PageHeader eyebrow="Кандидат" title="Мой профиль" subtitle="Здесь вы управляете тем, что видят работодатели."
+        actions={<LinkButton variant="secondary" to="/profile/preview"><Icon name="external" size={15} />Как меня видят</LinkButton>} />
       <Loader loading={q.loading && !q.data} error={q.error} onRetry={q.reload}>
         {q.data && (<>
-          <AiTipsCard />
-          <VisibilityCard p={q.data} onSaved={q.reload} />
-          <BasicForm p={q.data} onSaved={q.reload} />
-          <SkillsCard p={q.data} onSaved={q.reload} />
-          <ExperienceCard p={q.data} onSaved={q.reload} />
-          <EducationCard p={q.data} onSaved={q.reload} />
+          <Tabs label="Разделы профиля" value={tab} onChange={setTab} tabs={[
+            { id: "overview", label: "Обзор" }, { id: "basic", label: "Основное" }, { id: "skills", label: "Навыки" },
+            { id: "career", label: "Опыт и образование" }, { id: "visibility", label: "Видимость" }]} />
+          <div role="tabpanel" className="space-y-6">
+            {tab === "overview" && <Overview p={q.data} go={setTab} />}
+            {tab === "basic" && <BasicForm p={q.data} onSaved={q.reload} />}
+            {tab === "skills" && <SkillsCard p={q.data} onSaved={q.reload} />}
+            {tab === "career" && <><ExperienceCard p={q.data} onSaved={q.reload} /><EducationCard p={q.data} onSaved={q.reload} /></>}
+            {tab === "visibility" && <VisibilityCard p={q.data} onSaved={q.reload} />}
+          </div>
         </>)}
+      </Loader>
+    </div>
+  );
+}
+
+/** Предпросмотр: так профиль выглядит для работодателя. */
+export function ProfilePreviewPage() {
+  const q = useLoad(() => unwrap(client.GET("/api/v1/candidates/me")), []);
+  const asm = useLoad(() => unwrap(client.GET("/api/v1/assessments/mine", { params: { query: { Page: 1, PageSize: 50 } } })), []);
+  const p = q.data;
+  return (
+    <div className="mx-auto max-w-5xl">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <Link to="/profile" className="inline-flex items-center gap-1 text-sm text-muted hover:text-ink">← К редактированию</Link>
+        {p && <Alert kind={p.visibility === "Private" ? "warn" : "info"}>{p.visibility === "Private" ? "Профиль скрыт: работодатели его не видят. Откройте его на вкладке «Видимость»." : `Видимость: ${visibilityLabel[p.visibility]}. Так профиль видят работодатели.`}</Alert>}
+      </div>
+      <Loader loading={q.loading} error={q.error} onRetry={q.reload} rows={2}>
+        {p && (
+          <ProofProfile share={false}
+            d={{ name: `${p.firstName} ${p.lastName}`, headline: p.headline ?? p.professionName, summary: p.summary, openToWork: p.openToWork, verifiedScore: p.verifiedScore,
+              location: [p.city, p.country].filter(Boolean).join(", ") || undefined, experienceYears: p.experienceYears, educationLevel: p.educationLevel,
+              skills: p.skills, experiences: p.experiences, educations: p.educations,
+              results: (asm.data?.items ?? []).filter((a) => a.status === "Completed").map((a) => ({ taskTitle: a.taskTitle ?? "", percent: a.percent, completedAt: a.completedAt })) }}
+            contacts={p.showContacts ? <ul className="space-y-1.5 break-all text-sm">{[p.email, p.phone, p.gitHubUrl, p.linkedInUrl].filter(Boolean).map((x) => <li key={x}>{x}</li>)}</ul>
+              : <p className="text-sm text-muted">Контакты скрыты. Работодатель получит их после вашего отклика на вакансию.</p>} />
+        )}
       </Loader>
     </div>
   );

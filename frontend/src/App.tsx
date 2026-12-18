@@ -6,7 +6,7 @@ import { Spinner } from "./components/ui";
 import { homeFor, useAuth } from "./lib/auth";
 import { ConfirmEmailPage, ForgotPasswordPage, LoginPage, RegisterPage, ResetPasswordPage } from "./pages/AuthPages";
 import { AccountPage, NotificationsPage } from "./pages/CommonPages";
-import { ProfilePage } from "./pages/ProfilePage";
+import { ProfilePage, ProfilePreviewPage } from "./pages/ProfilePage";
 import { TaskDetailPage, TasksPage } from "./pages/TasksPages";
 import { AssignmentPage, MyAssignmentsPage, MyResultsPage } from "./pages/CandidateWork";
 import { MyApplicationsPage, VacanciesPage, VacancyDetailPage } from "./pages/VacanciesPages";
@@ -51,6 +51,7 @@ export default function App() {
         <Route path="/vacancies/:id" element={<VacancyDetailPage />} />
 
         <Route path="/profile" element={g(<ProfilePage />, ["Candidate"])} />
+        <Route path="/profile/preview" element={g(<ProfilePreviewPage />, ["Candidate"])} />
         <Route path="/my/assignments" element={g(<MyAssignmentsPage />, ["Candidate"])} />
         <Route path="/my/assignments/:id" element={g(<AssignmentPage />, ["Candidate"])} />
         <Route path="/my/results" element={g(<MyResultsPage />, ["Candidate"])} />
