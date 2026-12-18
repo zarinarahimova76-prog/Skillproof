@@ -130,7 +130,7 @@ export function LinkButton({ variant = "secondary", className, ...rest }: LinkPr
 }
 
 /* ───────── Поля формы ───────── */
-const field = "w-full rounded-md border border-line-strong bg-surface px-3 py-2 text-[15px] text-ink placeholder:text-muted/70 transition-colors focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/35 disabled:bg-sunken disabled:text-muted";
+const field = "w-full rounded-md border border-line-strong bg-surface px-3 py-2 text-[15px] text-ink placeholder:text-muted transition-colors focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/35 disabled:bg-sunken disabled:text-muted";
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (

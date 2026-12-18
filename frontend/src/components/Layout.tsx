@@ -78,7 +78,7 @@ export default function Layout() {
             </Link>
             <Link to={hasRole("Candidate") ? "/profile" : "/account"} className="ml-1 hidden items-center gap-2.5 rounded-md py-1 pl-1 pr-2 hover:bg-sunken sm:flex">
               <Avatar name={fullName} size={32} />
-              <span className="text-left text-xs leading-tight"><span className="block font-semibold">{fullName}</span><span className="text-muted">{roles}</span></span>
+              <span className="max-w-[9.5rem] text-left text-xs leading-tight"><span className="block truncate font-semibold">{fullName}</span><span className="block truncate text-muted">{roles}</span></span>
             </Link>
             <button type="button" className="hidden rounded-md px-2.5 py-1.5 text-sm text-muted hover:bg-sunken hover:text-ink sm:block"
               onClick={async () => { await logout(); nav("/"); }}>Выйти</button>

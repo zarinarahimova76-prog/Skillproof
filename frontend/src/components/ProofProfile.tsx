@@ -45,7 +45,7 @@ export function ProofProfile({ d, actions, contacts, share = true }: { d: ProofD
               <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-muted">
                 {d.location && <span className="inline-flex items-center gap-1.5">{d.location}</span>}
                 <span>опыт <span className="num font-semibold text-ink">{d.experienceYears}</span> л.</span>
-                <span>{educationLabel[d.educationLevel]}</span>
+                {d.educationLevel !== "None" && <span>{educationLabel[d.educationLevel]}</span>}
                 {d.openToWork && <Badge tone="green">Открыт к предложениям</Badge>}
               </div>
             </div>
