@@ -24,5 +24,7 @@ ENV ASPNETCORE_ENVIRONMENT=Production \
     FileStorage__RootPath=/app/uploads
 USER $APP_UID
 EXPOSE 8080
-# Порт и адрес сайта (для ссылок в письмах и CORS) сообщает хостинг
-CMD ["sh", "-c", "export ASPNETCORE_URLS=http://+:${PORT:-8080}; if [ -n \"$RAILWAY_PUBLIC_DOMAIN\" ]; then export Auth__FrontendBaseUrl=https://$RAILWAY_PUBLIC_DOMAIN Cors__AllowedOrigins__0=https://$RAILWAY_PUBLIC_DOMAIN; fi; exec dotnet SkillProof.Api.dll"]
+# Порт и адрес сайта (для ссылок в письмах и CORS) сообщает хостинг.
+# Без Jwt__SigningKey создаётся случайный ключ на время жизни контейнера: сессии продлеваются refresh-токеном из базы.
+# При нескольких репликах ключ нужно задать явно, общий для всех.
+CMD ["sh", "-c", "export ASPNETCORE_URLS=http://+:${PORT:-8080}; if [ -z \"$Jwt__SigningKey\" ]; then export Jwt__SigningKey=\"$(head -c 48 /dev/urandom | base64 | tr -d '\\n')\"; fi; if [ -n \"$RAILWAY_PUBLIC_DOMAIN\" ]; then export Auth__FrontendBaseUrl=https://$RAILWAY_PUBLIC_DOMAIN Cors__AllowedOrigins__0=https://$RAILWAY_PUBLIC_DOMAIN; fi; exec dotnet SkillProof.Api.dll"]

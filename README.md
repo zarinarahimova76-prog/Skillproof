@@ -287,12 +287,12 @@ TEST_POSTGRES_CONNECTION="Host=localhost;Port=5432;Database=postgres;Username=po
 
    ```
    ConnectionStrings__Postgres=Host=${{Postgres.PGHOST}};Port=${{Postgres.PGPORT}};Database=${{Postgres.PGDATABASE}};Username=${{Postgres.PGUSER}};Password=${{Postgres.PGPASSWORD}}
-   Jwt__SigningKey=<openssl rand -base64 48>
    Auth__RequireConfirmedEmail=false
    Bootstrap__AdminEmail=<почта администратора>
    Bootstrap__AdminPassword=<пароль администратора>
    ```
 
-   `Auth__RequireConfirmedEmail=false` нужен, пока не настроен SMTP. Чтобы загруженные файлы переживали перезапуск,
+   `Jwt__SigningKey` можно не задавать: контейнер создаст случайный ключ при запуске. Для нескольких реплик задайте общий
+   (`openssl rand -base64 48`). `Auth__RequireConfirmedEmail=false` нужен, пока не настроен SMTP. Чтобы загруженные файлы переживали перезапуск,
    подключите volume на `/app/uploads` и добавьте `RAILWAY_RUN_UID=0`.
 3. **Планировщик дома** — этот же репозиторий, Root Directory `sites/domplanner`.
