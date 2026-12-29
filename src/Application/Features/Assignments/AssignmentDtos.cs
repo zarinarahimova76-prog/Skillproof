@@ -1,4 +1,5 @@
 using SkillProof.Application.Common.Models;
+using SkillProof.Application.Features.Tasks;
 using SkillProof.Domain.Entities;
 using SkillProof.Domain.Enums;
 
@@ -7,7 +8,8 @@ namespace SkillProof.Application.Features.Assignments;
 public sealed record AssignmentDto(
     Guid Id, Guid TaskId, string TaskTitle, TaskDifficulty Difficulty, AssignmentStatus Status,
     Guid CandidateProfileId, string CandidateName,
-    DateTime AssignedAt, DateTime DueAt, DateTime? CompletedAt, int SubmissionsCount, double? FinalPercent);
+    DateTime AssignedAt, DateTime DueAt, DateTime? CompletedAt, int SubmissionsCount, double? FinalPercent,
+    IReadOnlyList<LocalizedTitleDto> TaskTitles);
 
 public sealed record AssignmentSearchQuery : PagedQuery
 {

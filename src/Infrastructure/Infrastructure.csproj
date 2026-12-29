@@ -16,6 +16,9 @@
     <ProjectReference Include="..\Application\Application.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Persistence\TaskTranslations\*.txt" LogicalName="TaskTranslations.%(Filename)" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="SkillProof.UnitTests" />
   </ItemGroup>
 </Project>

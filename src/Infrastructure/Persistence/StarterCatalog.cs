@@ -27,24 +27,15 @@ internal static partial class StarterCatalog
         foreach (var (action, items) in Batches)
             if (!await db.AuditLogs.AnyAsync(a => a.Action == action, ct))
                 await AddBatchAsync(db, users, logger, action, items, ct);
+        await SyncTranslationsAsync(db, logger, ct);
+        await AddVacanciesAsync(db, users, logger, ct);
     }
 
     private static async Task AddBatchAsync(
         AppDbContext db, UserManager<ApplicationUser> users, ILogger logger, string action, Item[] items, CancellationToken ct)
     {
-
-        // У автора нет пароля и ролей: войти под этой записью нельзя.
-        var author = await users.FindByEmailAsync(AuthorEmail);
-        if (author is null)
-        {
-            author = new ApplicationUser { Email = AuthorEmail, UserName = AuthorEmail, FirstName = "Команда", LastName = "SkillProof" };
-            var created = await users.CreateAsync(author);
-            if (!created.Succeeded)
-            {
-                logger.LogError("Starter tasks were not added: {Errors}", string.Join("; ", created.Errors.Select(e => e.Description)));
-                return;
-            }
-        }
+        var author = await EnsureAuthorAsync(users, logger);
+        if (author is null) return;
 
         var categories = await db.SkillCategories.ToListAsync(ct);
         var skills = await db.Skills.ToListAsync(ct);
@@ -99,6 +90,18 @@ internal static partial class StarterCatalog
         db.AuditLogs.Add(new AuditLog { Action = action, EntityType = nameof(PracticalTask), Details = $"Tasks: {added}", CreatedAt = now });
         await db.SaveChangesAsync(ct);
         logger.LogInformation("Starter catalog: {Count} tasks added.", added);
+    }
+
+    /// <summary>Служебный автор каталога. У него нет пароля и ролей: войти под этой записью нельзя.</summary>
+    private static async Task<ApplicationUser?> EnsureAuthorAsync(UserManager<ApplicationUser> users, ILogger logger)
+    {
+        var author = await users.FindByEmailAsync(AuthorEmail);
+        if (author is not null) return author;
+        author = new ApplicationUser { Email = AuthorEmail, UserName = AuthorEmail, FirstName = "Команда", LastName = "SkillProof" };
+        var created = await users.CreateAsync(author);
+        if (created.Succeeded) return author;
+        logger.LogError("Starter catalog was not added: {Errors}", string.Join("; ", created.Errors.Select(e => e.Description)));
+        return null;
     }
 
     private static bool Same(string a, string b) => string.Equals(a.Trim(), b, StringComparison.OrdinalIgnoreCase);

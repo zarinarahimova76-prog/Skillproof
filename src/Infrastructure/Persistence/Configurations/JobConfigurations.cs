@@ -14,6 +14,9 @@ internal sealed class VacancyConfiguration : IEntityTypeConfiguration<Vacancy>
         b.Property(v => v.Requirements).HasMaxLength(10000);
         b.Property(v => v.Location).HasMaxLength(200);
         b.Property(v => v.SalaryCurrency).HasMaxLength(3);
+        b.Property(v => v.SourceUrl).HasMaxLength(500);
+        b.Property(v => v.SourceName).HasMaxLength(100);
+        b.Property(v => v.EmployerName).HasMaxLength(200);
         b.HasIndex(v => new { v.Status, v.PublishedAt });
         b.HasIndex(v => v.CompanyId);
         b.HasIndex(v => v.ProfessionId);

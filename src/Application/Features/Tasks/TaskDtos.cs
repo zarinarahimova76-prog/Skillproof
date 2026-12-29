@@ -7,15 +7,24 @@ namespace SkillProof.Application.Features.Tasks;
 public sealed record CriterionDto(Guid Id, string Name, string? Description, int MaxScore, int Order, Guid? SkillId, string? SkillName);
 public sealed record TaskSkillDto(Guid SkillId, string Name);
 
+/// <summary>Название задания на другом языке (tg, en).</summary>
+public sealed record LocalizedTitleDto(string Language, string Title);
+public sealed record CriterionTranslationDto(string Name, string? Description);
+/// <summary>Перевод задания. Критерии идут в том же порядке, что и в задании.</summary>
+public sealed record TaskTranslationDto(
+    string Language, string Title, string Description, string? Instructions, IReadOnlyList<CriterionTranslationDto> Criteria);
+
 public sealed record PracticalTaskDto(
     Guid Id, string Title, string Description, string? Instructions, TaskDifficulty Difficulty,
     Guid? ProfessionId, string? ProfessionName, PracticalTaskStatus Status,
     Guid AuthorId, string AuthorName, int DurationDays, DateTime? PublishedAt, DateTime CreatedAt,
-    int TotalMaxScore, IReadOnlyList<TaskSkillDto> Skills, IReadOnlyList<CriterionDto> Criteria);
+    int TotalMaxScore, IReadOnlyList<TaskSkillDto> Skills, IReadOnlyList<CriterionDto> Criteria,
+    IReadOnlyList<TaskTranslationDto> Translations);
 
 public sealed record TaskListItemDto(
     Guid Id, string Title, TaskDifficulty Difficulty, string? ProfessionName, PracticalTaskStatus Status,
-    int DurationDays, IReadOnlyList<string> SkillNames, DateTime CreatedAt, DateTime? PublishedAt);
+    int DurationDays, IReadOnlyList<string> SkillNames, DateTime CreatedAt, DateTime? PublishedAt,
+    IReadOnlyList<LocalizedTitleDto> Titles);
 
 public sealed record CriterionRequest(string Name, string? Description, int MaxScore, Guid? SkillId);
 

@@ -1,4 +1,6 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using SkillProof.Domain.Entities;
 
@@ -18,6 +20,24 @@ internal sealed class PracticalTaskConfiguration : IEntityTypeConfiguration<Prac
         b.HasOne(t => t.Author).WithMany().HasForeignKey(t => t.AuthorId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne(t => t.Profession).WithMany().HasForeignKey(t => t.ProfessionId).OnDelete(DeleteBehavior.SetNull);
         b.ToTable(t => t.HasCheckConstraint("ck_task_duration", "\"DurationDays\" > 0"));
+    }
+}
+
+internal sealed class TaskTranslationConfiguration : IEntityTypeConfiguration<TaskTranslation>
+{
+    public void Configure(EntityTypeBuilder<TaskTranslation> b)
+    {
+        b.ToTable("task_translations");
+        b.HasKey(x => new { x.TaskId, x.Language });
+        b.Property(x => x.Language).HasMaxLength(2);
+        b.Property(x => x.Title).HasMaxLength(200).IsRequired();
+        b.Property(x => x.Description).HasMaxLength(8000).IsRequired();
+        b.Property(x => x.Instructions).HasMaxLength(8000);
+        b.Property(x => x.Criteria).HasConversion(
+            v => JsonSerializer.Serialize(v, JsonSerializerOptions.Web),
+            v => JsonSerializer.Deserialize<List<CriterionText>>(v, JsonSerializerOptions.Web) ?? new List<CriterionText>(),
+            new ValueComparer<List<CriterionText>>((x, y) => x!.SequenceEqual(y!), v => v.Count, v => v.ToList()));
+        b.HasOne(x => x.Task).WithMany(t => t.Translations).HasForeignKey(x => x.TaskId).OnDelete(DeleteBehavior.Cascade);
     }
 }
 

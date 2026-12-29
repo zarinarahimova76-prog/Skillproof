@@ -1603,6 +1603,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
+            requestBody?: never;
             responses: {
                 /** @description OK */
                 200: {
@@ -5536,6 +5537,10 @@ export interface components {
             submissionsCount: number;
             /** Format: double */
             finalPercent?: number | null;
+            taskTitles: components["schemas"]["Tasks.LocalizedTitleDto"][];
+        };
+        "Auth.AuthConfigDto": {
+            googleClientId?: string | null;
         };
         "Auth.AuthResponse": {
             accessToken: string;
@@ -5571,12 +5576,9 @@ export interface components {
         "Auth.EmailRequest": {
             email: string;
         };
-        "Auth.AuthConfigDto": {
-            googleClientId: string | null;
-        };
         "Auth.GoogleLoginRequest": {
             credential: string;
-            accountType: string | null;
+            accountType?: string | null;
         };
         "Auth.LoginRequest": {
             email: string;
@@ -6263,6 +6265,14 @@ export interface components {
             /** Format: uuid */
             skillId?: string | null;
         };
+        "Tasks.CriterionTranslationDto": {
+            name: string;
+            description?: string | null;
+        };
+        "Tasks.LocalizedTitleDto": {
+            language: string;
+            title: string;
+        };
         "Tasks.PracticalTaskDto": {
             /** Format: uuid */
             id: string;
@@ -6287,6 +6297,7 @@ export interface components {
             totalMaxScore: number;
             skills: components["schemas"]["Tasks.TaskSkillDto"][];
             criteria: components["schemas"]["Tasks.CriterionDto"][];
+            translations: components["schemas"]["Tasks.TaskTranslationDto"][];
         };
         "Tasks.PracticalTaskRequest": {
             title: string;
@@ -6314,11 +6325,19 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             publishedAt?: string | null;
+            titles: components["schemas"]["Tasks.LocalizedTitleDto"][];
         };
         "Tasks.TaskSkillDto": {
             /** Format: uuid */
             skillId: string;
             name: string;
+        };
+        "Tasks.TaskTranslationDto": {
+            language: string;
+            title: string;
+            description: string;
+            instructions?: string | null;
+            criteria: components["schemas"]["Tasks.CriterionTranslationDto"][];
         };
         "Tasks.UpdateTaskContentRequest": {
             title: string;
@@ -6437,6 +6456,8 @@ export interface components {
             skills: components["schemas"]["Vacancies.VacancySkillDto"][];
             /** Format: int32 */
             applicationsCount?: number | null;
+            sourceName?: string | null;
+            sourceUrl?: string | null;
         };
         "Vacancies.VacancyListItemDto": {
             /** Format: uuid */
@@ -6460,6 +6481,7 @@ export interface components {
             skillNames: string[];
             /** Format: int32 */
             applicationsCount?: number | null;
+            sourceName?: string | null;
         };
         "Vacancies.VacancyRequest": {
             title: string;

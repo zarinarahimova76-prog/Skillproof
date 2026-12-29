@@ -25,7 +25,7 @@ export function VacanciesPage() {
 
   return (
     <div>
-      <PageHeader eyebrow="Работа" title="Вакансии" subtitle="Компании, которые ценят подтверждённые навыки."
+      <PageHeader eyebrow="Работа" title="Вакансии" subtitle="Вакансии компаний на SkillProof и объявления с других сайтов."
         actions={hasRole("Employer") ? <LinkButton variant="primary" to="/employer">Мои вакансии</LinkButton> : undefined} />
       <div className="mb-6 grid gap-3 rounded-lg border border-line bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4">
         <Field label="Поиск"><Input type="search" value={search} onChange={(e) => reset(() => setSearch(e.target.value))} placeholder="Должность, компания" /></Field>
@@ -43,6 +43,7 @@ export function VacanciesPage() {
                     <div className="min-w-0">
                       <h3 className="text-xl group-hover:text-accent-ink">{v.title}</h3>
                       <p className="mt-0.5 text-sm text-muted">{v.companyName}{v.location ? ` · ${v.location}` : ""}</p>
+                      {v.sourceName && <p className="mt-1 text-xs text-muted">Объявление с сайта {v.sourceName}</p>}
                     </div>
                     <div className="num text-lg font-semibold">{fmtSalary(v.salaryMin, v.salaryMax, v.salaryCurrency)}</div>
                   </div>
@@ -90,7 +91,15 @@ export function VacancyDetailPage() {
                   <p className="whitespace-pre-wrap leading-relaxed">{v.description}</p>
                   {v.requirements && <><h3 className="mb-2 mt-6 text-lg">Требования</h3><p className="whitespace-pre-wrap leading-relaxed">{v.requirements}</p></>}
                 </Card>
-                {hasRole("Candidate") && v.status === "Published" && (
+                {v.sourceUrl && (
+                  <Card>
+                    <SectionTitle>Как откликнуться</SectionTitle>
+                    <p className="leading-relaxed">Это объявление мы нашли на сайте {v.sourceName} и кратко пересказали. Работодатель не зарегистрирован на SkillProof, поэтому откликаться нужно там. Вакансия могла закрыться, а условия измениться.</p>
+                    <a href={v.sourceUrl} target="_blank" rel="noreferrer noopener" className="btn-glow mt-4 inline-flex min-h-11 items-center gap-2 rounded-md bg-accent px-4 font-semibold text-on-accent hover:bg-accent-strong">Открыть объявление на {v.sourceName}<Icon name="arrow" size={16} /></a>
+                    <p className="mt-4 text-sm text-muted">Подготовьтесь к отклику: <Link className="font-medium text-accent-ink underline-offset-2 hover:underline" to="/tasks">выполните задание</Link> по нужному навыку и приложите ссылку на свой профиль.</p>
+                  </Card>
+                )}
+                {hasRole("Candidate") && v.status === "Published" && !v.sourceUrl && (
                   <Card>
                     <SectionTitle>Откликнуться</SectionTitle>
                     {applied ? <Alert kind="success">Отклик отправлен. Следите за статусом в разделе «Отклики».</Alert> : (
@@ -125,7 +134,7 @@ export function VacancyDetailPage() {
                       </ul>
                     </div>
                   )}
-                  <p className="mt-5 text-xs text-muted">Опубликовано {fmtDate(v.publishedAt)}</p>
+                  <p className="mt-5 text-xs text-muted">{v.sourceUrl ? `На сайте ${v.sourceName} примерно с` : "Опубликовано"} {fmtDate(v.publishedAt)}</p>
                 </Card>
               </aside>
             </div>

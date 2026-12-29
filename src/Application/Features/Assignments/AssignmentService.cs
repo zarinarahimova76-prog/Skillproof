@@ -7,6 +7,8 @@ using SkillProof.Domain.Common;
 using SkillProof.Domain.Entities;
 using SkillProof.Domain.Enums;
 
+using SkillProof.Application.Features.Tasks;
+
 namespace SkillProof.Application.Features.Assignments;
 
 internal sealed class AssignmentService(
@@ -147,5 +149,6 @@ internal sealed class AssignmentService(
         a.Status == AssignmentStatus.Completed
             ? a.Submissions.Where(s => s.Assessment != null && s.Assessment.Status == AssessmentStatus.Completed)
                 .Select(s => (double?)s.Assessment!.Percent).FirstOrDefault()
-            : null);
+            : null,
+        a.Task.Translations.Select(x => new LocalizedTitleDto(x.Language, x.Title)).ToList());
 }

@@ -21,7 +21,24 @@ public class PracticalTask : BaseEntity
 
     public ICollection<TaskSkill> Skills { get; set; } = new List<TaskSkill>();
     public ICollection<AssessmentCriterion> Criteria { get; set; } = new List<AssessmentCriterion>();
+    public ICollection<TaskTranslation> Translations { get; set; } = new List<TaskTranslation>();
 }
+
+/// <summary>Перевод задания. Основной текст (русский) хранится в самом задании, оценивание идёт по нему.</summary>
+public class TaskTranslation
+{
+    public Guid TaskId { get; set; }
+    public PracticalTask Task { get; set; } = null!;
+    /// <summary>Код языка: tg или en.</summary>
+    public string Language { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public string? Instructions { get; set; }
+    /// <summary>Критерии в том же порядке, что у задания.</summary>
+    public List<CriterionText> Criteria { get; set; } = [];
+}
+
+public sealed record CriterionText(string Name, string? Description);
 
 public class TaskSkill
 {

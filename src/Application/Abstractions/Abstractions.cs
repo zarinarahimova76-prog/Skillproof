@@ -22,6 +22,7 @@ public interface IAppDbContext
     DbSet<CandidateSkill> CandidateSkills { get; }
     DbSet<PracticalTask> PracticalTasks { get; }
     DbSet<TaskSkill> TaskSkills { get; }
+    DbSet<TaskTranslation> TaskTranslations { get; }
     DbSet<AssessmentCriterion> AssessmentCriteria { get; }
     DbSet<TaskAssignment> TaskAssignments { get; }
     DbSet<Submission> Submissions { get; }

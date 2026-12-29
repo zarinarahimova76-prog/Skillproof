@@ -26,6 +26,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, TimeProvider c
     public DbSet<CandidateSkill> CandidateSkills => Set<CandidateSkill>();
     public DbSet<PracticalTask> PracticalTasks => Set<PracticalTask>();
     public DbSet<TaskSkill> TaskSkills => Set<TaskSkill>();
+    public DbSet<TaskTranslation> TaskTranslations => Set<TaskTranslation>();
     public DbSet<AssessmentCriterion> AssessmentCriteria => Set<AssessmentCriterion>();
     public DbSet<TaskAssignment> TaskAssignments => Set<TaskAssignment>();
     public DbSet<Submission> Submissions => Set<Submission>();

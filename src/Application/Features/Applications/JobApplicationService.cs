@@ -24,6 +24,8 @@ internal sealed class JobApplicationService(
                       ?? throw new NotFoundException("Vacancy", vacancyId);
         if (vacancy.Status != VacancyStatus.Published)
             throw new BusinessRuleException("The vacancy is not open for applications.");
+        if (vacancy.SourceUrl is not null)
+            throw new BusinessRuleException("Откликнуться на эту вакансию можно только на сайте, где она размещена.");
 
         // Повторный отклик запрещён (в том числе после отзыва): проверка + уникальный индекс как страховка от гонки.
         if (await db.JobApplications.AnyAsync(a => a.VacancyId == vacancyId && a.CandidateProfileId == profileId, ct))

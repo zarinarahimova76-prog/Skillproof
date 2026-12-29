@@ -37,7 +37,8 @@ internal sealed class PracticalTaskService(
         if (!string.IsNullOrWhiteSpace(q.Search))
         {
             var term = q.Search.Trim().ToLower();
-            query = query.Where(t => t.Title.ToLower().Contains(term) || t.Description.ToLower().Contains(term));
+            query = query.Where(t => t.Title.ToLower().Contains(term) || t.Description.ToLower().Contains(term)
+                                     || t.Translations.Any(x => x.Title.ToLower().Contains(term) || x.Description.ToLower().Contains(term)));
         }
 
         query = (q.SortBy?.ToLowerInvariant(), q.Descending) switch
@@ -54,7 +55,8 @@ internal sealed class PracticalTaskService(
 
         return await query.Select(t => new TaskListItemDto(
                 t.Id, t.Title, t.Difficulty, t.Profession != null ? t.Profession.Name : null, t.Status, t.DurationDays,
-                t.Skills.Select(s => s.Skill.Name).ToList(), t.CreatedAt, t.PublishedAt))
+                t.Skills.Select(s => s.Skill.Name).ToList(), t.CreatedAt, t.PublishedAt,
+                t.Translations.Select(x => new LocalizedTitleDto(x.Language, x.Title)).ToList()))
             .ToPagedAsync(q, ct);
     }
 
@@ -91,7 +93,7 @@ internal sealed class PracticalTaskService(
 
     public async Task<PracticalTaskDto> UpdateAsync(Guid id, PracticalTaskRequest r, CancellationToken ct)
     {
-        var task = await db.PracticalTasks.Include(t => t.Skills).Include(t => t.Criteria)
+        var task = await db.PracticalTasks.Include(t => t.Skills).Include(t => t.Criteria).Include(t => t.Translations)
                        .FirstOrDefaultAsync(t => t.Id == id, ct) ?? throw new NotFoundException("Task", id);
         EnsureCanEdit(task);
         if (task.Status != PracticalTaskStatus.Draft)
@@ -100,6 +102,7 @@ internal sealed class PracticalTaskService(
         await tx.ExecuteAsync(async token =>
         {
             db.AssessmentCriteria.RemoveRange(task.Criteria.ToList());
+            db.TaskTranslations.RemoveRange(task.Translations.ToList()); // перевод старого текста больше не верен
             await ApplyFullAsync(task, r, token);
             audit.Log("task.updated", nameof(PracticalTask), id);
             await db.SaveChangesAsync(token);
@@ -109,9 +112,12 @@ internal sealed class PracticalTaskService(
 
     public async Task<PracticalTaskDto> UpdateContentAsync(Guid id, UpdateTaskContentRequest r, CancellationToken ct)
     {
-        var task = await db.PracticalTasks.FirstOrDefaultAsync(t => t.Id == id, ct) ?? throw new NotFoundException("Task", id);
+        var task = await db.PracticalTasks.Include(t => t.Translations).FirstOrDefaultAsync(t => t.Id == id, ct) ?? throw new NotFoundException("Task", id);
         EnsureCanEdit(task);
         if (task.Status == PracticalTaskStatus.Archived) throw new BusinessRuleException("Archived tasks cannot be edited.");
+        // Перевод старого текста больше не верен: лучше показать русский, чем разные условия на разных языках.
+        if (task.Title != r.Title.Trim() || task.Description != r.Description.Trim() || task.Instructions != r.Instructions?.Trim())
+            db.TaskTranslations.RemoveRange(task.Translations.ToList());
         task.Title = r.Title.Trim();
         task.Description = r.Description.Trim();
         task.Instructions = r.Instructions?.Trim();
@@ -199,6 +205,7 @@ internal sealed class PracticalTaskService(
                     .Include(x => x.Profession).Include(x => x.Author)
                     .Include(x => x.Skills).ThenInclude(s => s.Skill)
                     .Include(x => x.Criteria).ThenInclude(c => c.Skill)
+                    .Include(x => x.Translations)
                     .FirstOrDefaultAsync(ct) ?? throw new NotFoundException("Task", id);
         return TaskMapper.ToDto(t);
     }
@@ -211,5 +218,7 @@ internal static class TaskMapper
         t.AuthorId, t.Author.FullName, t.DurationDays, t.PublishedAt, t.CreatedAt,
         t.Criteria.Sum(c => c.MaxScore),
         t.Skills.Select(s => new TaskSkillDto(s.SkillId, s.Skill.Name)).OrderBy(s => s.Name).ToList(),
-        t.Criteria.OrderBy(c => c.Order).Select(c => new CriterionDto(c.Id, c.Name, c.Description, c.MaxScore, c.Order, c.SkillId, c.Skill?.Name)).ToList());
+        t.Criteria.OrderBy(c => c.Order).Select(c => new CriterionDto(c.Id, c.Name, c.Description, c.MaxScore, c.Order, c.SkillId, c.Skill?.Name)).ToList(),
+        t.Translations.OrderBy(x => x.Language).Select(x => new TaskTranslationDto(x.Language, x.Title, x.Description, x.Instructions,
+            x.Criteria.Select(c => new CriterionTranslationDto(c.Name, c.Description)).ToList())).ToList());
 }

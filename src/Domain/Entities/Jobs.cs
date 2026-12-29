@@ -24,6 +24,11 @@ public class Vacancy : BaseEntity
     public VacancyStatus Status { get; set; } = VacancyStatus.Draft;
     public DateTime? PublishedAt { get; set; }
     public DateTime? ClosedAt { get; set; }
+    /// <summary>Объявление с другого сайта: откликаются по ссылке, а компания на SkillProof не зарегистрирована.</summary>
+    public string? SourceUrl { get; set; }
+    public string? SourceName { get; set; }
+    /// <summary>Работодатель, как он назван в исходном объявлении.</summary>
+    public string? EmployerName { get; set; }
     public ICollection<VacancySkill> Skills { get; set; } = new List<VacancySkill>();
     public ICollection<JobApplication> Applications { get; set; } = new List<JobApplication>();
 }

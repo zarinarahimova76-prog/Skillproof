@@ -1269,6 +1269,38 @@ namespace SkillProof.Infrastructure.Persistence.Migrations
                     b.ToTable("task_skills", (string)null);
                 });
 
+            modelBuilder.Entity("SkillProof.Domain.Entities.TaskTranslation", b =>
+                {
+                    b.Property<Guid>("TaskId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Language")
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)");
+
+                    b.Property<string>("Criteria")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(8000)
+                        .HasColumnType("character varying(8000)");
+
+                    b.Property<string>("Instructions")
+                        .HasMaxLength(8000)
+                        .HasColumnType("character varying(8000)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("TaskId", "Language");
+
+                    b.ToTable("task_translations", (string)null);
+                });
+
             modelBuilder.Entity("SkillProof.Domain.Entities.Vacancy", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1291,6 +1323,10 @@ namespace SkillProof.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(10000)
                         .HasColumnType("character varying(10000)");
+
+                    b.Property<string>("EmployerName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
                     b.Property<int>("EmploymentType")
                         .HasColumnType("integer");
@@ -1321,6 +1357,14 @@ namespace SkillProof.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("Seniority")
                         .HasColumnType("integer");
+
+                    b.Property<string>("SourceName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("SourceUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
 
                     b.Property<int>("Status")
                         .HasColumnType("integer");
@@ -1767,6 +1811,17 @@ namespace SkillProof.Infrastructure.Persistence.Migrations
                     b.Navigation("Task");
                 });
 
+            modelBuilder.Entity("SkillProof.Domain.Entities.TaskTranslation", b =>
+                {
+                    b.HasOne("SkillProof.Domain.Entities.PracticalTask", "Task")
+                        .WithMany("Translations")
+                        .HasForeignKey("TaskId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Task");
+                });
+
             modelBuilder.Entity("SkillProof.Domain.Entities.Vacancy", b =>
                 {
                     b.HasOne("SkillProof.Domain.Entities.Company", "Company")
@@ -1838,6 +1893,8 @@ namespace SkillProof.Infrastructure.Persistence.Migrations
                     b.Navigation("Criteria");
 
                     b.Navigation("Skills");
+
+                    b.Navigation("Translations");
                 });
 
             modelBuilder.Entity("SkillProof.Domain.Entities.Profession", b =>

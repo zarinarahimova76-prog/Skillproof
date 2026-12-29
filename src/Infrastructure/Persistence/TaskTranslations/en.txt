@@ -1,0 +1,690 @@
+### Калькулятор скидок на Python
+Discount calculator in Python
+---
+An online shop needs a function that calculates the order total with a discount.
+
+Rules:
+• up to 3,000: no discount;
+• from 3,000 to 9,999.99: 5% discount;
+• from 10,000: 10% discount;
+• the promo code HELLO adds another 5 percentage points to the discount;
+• the total is rounded to two decimal places.
+---
+1. Write a function total(amount, promo=None) that returns the amount to pay.
+2. Decide what to do with a negative amount and an unknown promo code.
+3. Include at least five checks: input and expected result. Be sure to check the boundaries 3,000 and 10,000.
+4. Explain your decisions in two or three sentences.
+
+Paste the code directly into the solution text.
+---
+Correct calculation | Discounts, range boundaries and the promo code follow the rules; the total is rounded to two decimal places.
+Error handling | A negative amount and an unknown promo code are handled deliberately, and the decision is explained.
+Readable code | Clear names, no repetition, discount rules are easy to change.
+Checks | At least five examples, boundary values included, expected results are correct.
+
+### Отчёт о продажах на SQL
+Sales report in SQL
+---
+The shop's database has three tables:
+
+customers (id, name, city, created_at)
+orders (id, customer_id, status, created_at) — status: new, paid, cancelled
+order_items (id, order_id, product, quantity, price) — price is per unit
+
+The manager needs answers about sales. Only an order with the status paid counts as a sale.
+---
+Write the queries (PostgreSQL):
+1. Revenue by month for 2026.
+2. The five products with the highest revenue.
+3. Customers without a single paid order, including those who never ordered anything.
+4. Average order value for each city. Average order value is revenue divided by the number of paid orders.
+
+Add one sentence to each query: what it does and why you joined the tables this way.
+---
+Correct queries | The queries answer the questions, only the paid status is counted, the average is calculated per order, not per row.
+Joins and edge cases | Customers without orders are not lost, joins do not double the totals.
+Explanations | It is clear what each query calculates and why it is built that way.
+
+### Тест-кейсы для формы входа
+Test cases for a sign-in form
+---
+A website has a sign-in form: the fields “Email” and “Password”, a “Remember me” checkbox, a “Sign in” button and a “Forgot password?” link.
+
+Requirements:
+• the email is required and must have a valid format;
+• the password is required, 8 to 64 characters;
+• wrong details show the message “Wrong email or password”;
+• after five failed attempts, sign-in is blocked for 15 minutes;
+• with “Remember me” ticked, the user stays signed in for 14 days.
+---
+1. Write 10–15 test cases. For each, give a title, steps, expected result and priority.
+2. Include positive, negative and boundary checks.
+3. List at least three questions about the requirements: what is missing or unclear.
+4. Write one bug report for this case: sign-in is not blocked after the fifth failed attempt.
+---
+Coverage | All requirements are covered, with positive, negative and boundary cases.
+Quality of test cases | The steps can be repeated, each case has one clear expected result, priorities make sense.
+Questions about requirements | Real gaps are found, not formal questions.
+Bug report | It has steps, expected and actual results, severity and environment.
+
+### Адаптивная карточка товара
+Responsive product card
+---
+Build a product card for an online shop's catalogue.
+
+The card has a photo, a name (sometimes long), a price and an old price, a rating from 1 to 5, an “Add to cart” button and an “Out of stock” state.
+---
+1. Use HTML and CSS without libraries.
+2. At 1200 px wide the cards stand four in a row; on a 360 px phone, one per row.
+3. A long name or a missing photo must not break the layout.
+4. The card works with a keyboard, the photo has a description, the text is easy to read on its background.
+
+Paste the code into the solution text. You can also add a link to a working example.
+---
+Layout and responsiveness | The grid changes as required, a long name or missing photo does not break the card.
+Card states | The old price, rating, hover, focus and “Out of stock” are shown.
+Accessibility | Suitable tags, visible focus, image descriptions, sufficient contrast.
+Tidy code | Clear class names, no unnecessary or repeated rules.
+
+### Корзина интернет-магазина на JavaScript
+Shopping cart in JavaScript
+---
+Write a cart module without an interface: logic only.
+
+The cart can:
+• add a product (id, name, price, quantity); adding it again increases the quantity;
+• change the quantity; at zero the product is removed;
+• remove a product;
+• calculate the total quantity and amount;
+• save itself to localStorage and restore itself after a page reload.
+---
+1. Use JavaScript or TypeScript without libraries.
+2. Handle decimal prices: 0.1 + 0.2 must not give 0.30000000000000004.
+3. Damaged data in localStorage must not break the page.
+4. Write at least six tests or examples with expected results.
+5. Briefly describe how you would connect the module to an interface.
+---
+Cart behaviour | All operations work as described; repeated adding and zero quantity are handled.
+Reliability | Decimal prices are correct; damaged storage and an invalid quantity do not cause a failure.
+Code structure | Logic is separate from storage, functions are small and clear.
+Tests | At least six checks, including edge cases.
+
+### Список задач на React
+To-do list in React
+---
+Build a small to-do list app.
+
+The user can add a task, mark it as done, delete it and filter the list: all, active, completed. The number of remaining tasks is shown next to it.
+---
+1. Use React with hooks. TypeScript is welcome.
+2. An empty task cannot be added; extra spaces at the ends are removed.
+3. The list is kept after a page reload.
+4. Show a clear message when there are no tasks or the filter finds nothing.
+5. Paste the code of the main components into the solution and explain where the state lives and why.
+---
+App features | Adding, marking, deleting, filters, the counter and saving work as described.
+Working with state | No unnecessary or duplicated state, list items have stable keys, effects are used only where needed.
+Components and code | Sensible split into components, clear names.
+Ease of use | There are empty states and field labels, and the app works with a keyboard.
+
+### API для бронирования переговорных
+Meeting room booking API
+---
+An office has five meeting rooms, and people keep arguing about who took which room. A booking service is needed.
+
+An employee sees the list of rooms and their schedule for the day, books a room for a time slot and cancels their own booking. Two bookings of the same room must not overlap. A booking lasts from 15 minutes to 4 hours.
+---
+Design a REST API; you do not have to write a working service.
+1. List the addresses and methods, with example requests and responses in JSON.
+2. Describe the database tables and relationships.
+3. Give the response codes for errors: room taken, invalid time, someone else's booking, room not found.
+4. Explain how to prevent a double booking if two people press the button at the same moment.
+5. Say how you store time and what happens if employees are in different time zones.
+---
+API design | Addresses and methods are logical, examples are complete, response codes suit the situations.
+Data model | Tables, types, relationships and constraints fit the task.
+Simultaneous bookings | A working approach at the database or transaction level, not just a check before saving.
+Edge cases | Time zones, adjacent bookings, cancellation rights and duration are considered.
+
+### Почему упала выручка
+Why did revenue fall?
+---
+A shop noticed that revenue went down in March. Data by month:
+
+month; visitors; orders; revenue
+January; 40,000; 1,200; 3,600,000
+February; 42,000; 1,260; 3,780,000
+March; 56,000; 1,120; 3,136,000
+
+March orders by source (visitors; orders):
+search: 25,000; 750
+social media: 24,000; 120
+direct visits: 7,000; 250
+
+In February social media brought 8,000 visitors and 80 orders. In early March the shop launched new social media ads and a sale.
+---
+1. Calculate the conversion rate (orders / visitors) and average order value for each month.
+2. Calculate the conversion rate by source for March.
+3. Explain why revenue fell. Separate what the data shows from assumptions.
+4. Suggest two or three actions and say what data you need to check your assumptions.
+
+Write so that a manager without technical knowledge understands the conclusion.
+---
+Calculations | Conversion rate and average order value are correct by month and by source.
+Conclusions | The fall in conversion and average order value is named, the growth in social media visitors is considered, facts are separated from guesses.
+Recommendations | Actions follow from the data; it is clear what still needs checking.
+Clarity | The main conclusion comes first, the text is clear without technical knowledge.
+
+### Удобная запись к врачу
+Easier doctor appointments
+---
+In a clinic's app, booking a doctor takes seven steps: city, branch, speciality, doctor, date, time, confirmation. Many patients give up halfway and phone the reception desk. Many of the patients are elderly.
+---
+1. Describe two typical patients and their goals.
+2. List the likely problems of the current flow and how you would check them with users.
+3. Propose a new booking flow: which screens, what is on each one, why in this order.
+4. Describe in detail, in words or a simple sketch, the screen for choosing a doctor and time, including the case when no time is available.
+5. Name two or three metrics that will show whether things got better.
+
+Describe the main points in text. You can add a link to a mockup.
+---
+Understanding users | Patients' goals and difficulties are specific, elderly people are considered, a check with users is proposed.
+New booking flow | The flow is shorter or clearer, the order of steps is justified.
+Screen details | Content, states, errors and the case with no available time are described.
+Metrics | The metrics can be measured and relate to the problem.
+
+### Текст для страницы онлайн-курса
+Copy for an online course page
+---
+A school is launching the course “Excel for Work” and asks you to write the page text.
+
+What is known: 6 weeks, 2 evening classes a week, a teacher checks the homework, only a computer with Excel is needed. The course is for people who work with spreadsheets but do everything by hand. There are no prices or reviews yet.
+---
+1. Write a headline and a subheading.
+2. Prepare the blocks: who it is for, what you will learn, how the course works, answers to three common questions, a call to sign up.
+3. Length: 1,500–2,500 characters.
+4. Do not invent facts: price, reviews, number of graduates, promises of income.
+5. Suggest two more headline options and explain which one is better to test first.
+---
+Value for the reader | It is clear who needs the course and which work tasks they will be able to solve.
+Structure | All blocks are present, the text is easy to scan, the length is respected.
+Language | Simple and correct, without clichés or empty promises.
+Accuracy | Only known facts are used, nothing is invented.
+
+### Ответ недовольному клиенту
+Reply to an unhappy customer
+---
+A customer wrote in the shop's chat:
+
+“My order was supposed to arrive on Tuesday, and today is Friday! The courier never called, and the app says ‘Delivered’. I needed it for my son's birthday, and the party is ruined. Give me my money back, and I will never buy anything from you again!”
+
+Shop rules: money can be returned after a delivery check, which takes up to two working days. The agent may offer free express delivery of a new order or a 10% promo code without asking anyone.
+---
+1. Write the first reply to the customer, up to 900 characters.
+2. Write a second message for the case when the check confirms that the order was not delivered.
+3. Write a short internal note for the delivery team: what happened and what to check.
+4. Explain why you chose these words and what must not be promised to the customer.
+---
+Tone and empathy | The problem is acknowledged; there is an apology without excuses or template phrases.
+Solving the problem | Clear next steps and deadlines are given, offers do not break the shop's rules.
+Note for the delivery team | The facts and what needs checking are stated briefly.
+Clear writing | The messages are short, correct and easy to understand.
+
+### Ограничитель запросов на Python
+Rate limiter in Python
+---
+A service needs to limit the number of requests: no more than N requests in any last T seconds from one user.
+
+Note the words “in any last”: a simple counter that resets every minute will let through twice as many requests around the minute boundary.
+---
+1. Write a class RateLimiter(limit, window_seconds) with a method allow(user_id) that returns True or False.
+2. The class must work correctly when called from several threads.
+3. Memory must not grow forever because of users who no longer come.
+4. Write tests that do not wait for real time: the clock must be replaceable.
+5. Estimate running time and memory use. Explain what changes if the service runs on several servers.
+---
+Accurate limiting | The limit holds for any window, including at interval boundaries.
+Threads and memory | No race conditions, data of inactive users is removed.
+Tests | The clock is replaced; window boundaries, different users and threads are tested.
+Solution analysis | Time and memory are estimated correctly, an option for several servers is proposed.
+
+### Анализатор оценок на C#
+Grade analyser in C#
+---
+A teacher keeps grades in lines like “Anna: 5, 4, 3”. A program is needed that reads such lines and calculates statistics from them.
+---
+1. Write a C# method that turns a line into an object with a name and a list of grades.
+2. For each student, calculate the average, best and worst grade.
+3. Print the students from the highest average grade to the lowest.
+4. Decide what to do with an empty line, a grade “abc” and a student without grades.
+5. Show sample input and the program's output.
+---
+Correctness | Lines are parsed correctly; statistics and sorting match the task.
+Error handling | Empty lines, invalid grades and a student without grades do not cause a crash.
+Code quality | Suitable types and collections, clear names, each method does one thing.
+
+### Банковский счёт на C#
+Bank account in C#
+---
+Describe bank accounts with classes. A regular account cannot go below zero. A credit account can, but not below its limit. Each account keeps a history of operations, and money can be transferred between accounts.
+---
+1. Write the C# classes: deposit, withdrawal, transfer, operation history.
+2. Use decimal and explain why not double.
+3. The balance and history cannot be changed from outside, bypassing the methods.
+4. If a transfer fails, both accounts stay unchanged.
+5. Write at least six tests (xUnit or NUnit).
+---
+Class design | Sensible inheritance or composition, protected state, differences between accounts are not scattered across conditions.
+Operation rules | Limits, negative amounts and a failed transfer are handled correctly, decimal is used.
+Tests | At least six tests; the limit boundary and a failed transfer are tested.
+
+### Очередь фоновых задач на C#
+Background job queue in C#
+---
+An application has to run many asynchronous jobs, but no more than N at a time. Some jobs fail, sometimes only temporarily.
+---
+1. Write a C# class that accepts jobs Func<CancellationToken, Task> and runs them with the limit N.
+2. Add retries on failure: up to three attempts with a growing delay.
+3. Support cancellation and a clean stop: new jobs are not accepted, started jobs finish.
+4. A failure in one job must not stop the others.
+5. Explain why there are no race conditions or deadlocks and why .Result and async void are dangerous.
+6. Describe how you checked the limit N.
+---
+Asynchrony and the limit | No more than N jobs run at a time, threads are not blocked, there are no race conditions.
+Errors, retries and cancellation | Retries have a delay, cancellation is not treated as an error to retry, the stop is clean.
+Explanation and checking | The risks are named correctly; the checking method really catches a broken limit.
+
+### Первый веб-сервис на .NET
+Your first web service in .NET
+---
+Build a small notes service with ASP.NET Core. A note has a number, a title, text and a creation date. Data can be kept in memory.
+---
+1. Implement the addresses: list, single note, create, delete.
+2. Return suitable codes: 200, 201, 204, 400, 404.
+3. The title is required and no longer than 100 characters.
+4. Move storage into a separate service and connect it through dependency injection. Explain the lifetime you chose.
+5. Include example requests and responses.
+---
+Working addresses | All addresses work as described, response codes are correct.
+Data validation | An empty or too long title is rejected with a clear error.
+Dependency injection | Storage is a separate service; its lifetime suits in-memory data and is explained.
+
+### Каталог книг с Entity Framework Core
+Book catalogue with Entity Framework Core
+---
+A library needs a catalogue API. A book can have several authors, and an author can have several books. Readers search for books by title and author; the catalogue has 100,000 records.
+---
+1. Describe the entities and relationships for EF Core; set up keys, constraints and indexes.
+2. Write a search query with paging and sorting.
+3. Show how to avoid the N+1 problem and loading unnecessary data.
+4. Return separate response models, not database entities. Explain why.
+5. Describe how you create migrations and apply them on the production server.
+---
+Model and configuration | The many-to-many relationship, constraints and indexes are described correctly.
+Queries | Filtering and paging run in the database, there is no N+1, unnecessary tracking is off for reads.
+API design and migrations | There are response models, the choice is justified, the migration process is safe.
+
+### Надёжный приём платежей на .NET
+Reliable payment processing in .NET
+---
+A payment system sends payment notifications to your ASP.NET Core service. The same notification may arrive several times and out of order. After payment, the order must be marked and an email sent. The mail service is sometimes unavailable.
+---
+1. Describe the receiving address and how the notification's signature is checked.
+2. Make sure a repeated notification does not process the order twice, even if two requests arrive at the same time.
+3. Propose a way not to lose the email if the mail service is down or the service restarts.
+4. Show the code of the key parts: handler, transaction, background service.
+5. Describe logs, metrics and health checks. What must not be written to the log?
+---
+Protection from repeats | The database guarantees uniqueness; simultaneous requests and wrong order are considered.
+Reliable sending | The email is saved in the same transaction as the order and sent in the background with retries.
+Security and monitoring | The signature is checked against the raw request body, secrets and personal data stay out of the log, metrics exist.
+
+### Анализ журнала сервера на Python
+Server log analysis in Python
+---
+A server writes a log, one line per request:
+
+2026-03-01T10:15:30 GET /catalog 200 125
+2026-03-01T10:15:31 POST /orders 500 840
+
+Fields: time, method, address, response code, duration in milliseconds. The file is 5 GB and does not fit in memory.
+---
+1. Write a Python program that reads the file line by line.
+2. For each address, calculate the number of requests, the share of 5xx errors and the average duration.
+3. Print the ten slowest addresses that have at least 100 requests.
+4. Skip damaged lines, but count them.
+5. Add tests on a small example and explain memory use.
+---
+Correct calculations | The figures and the choice of ten addresses match the task.
+Working with a large file | The file is not loaded as a whole, damaged lines are counted.
+Code and tests | Parsing, calculation and output are separate; tests also cover bad lines.
+
+### Проверка формы на JavaScript
+Form validation in JavaScript
+---
+A website has a registration form: name, email, password and repeated password. It must be checked before it is sent.
+---
+1. Write a function validate(form) that returns an object with errors by field.
+2. Rules: the name is not empty; the email looks like an address; the password has at least 8 characters and contains a digit; the repeated password matches.
+3. Error texts must tell the user what to fix.
+4. Show how to call the function when the form is submitted and display errors next to the fields.
+5. Give five examples: data and expected result. Explain why the server must check the data anyway.
+---
+Validation rules | All rules are met; spaces and empty values are considered.
+Connection with the form | The form is not sent when there are errors; messages appear and disappear at the right time.
+Clear solution | Clear code and error texts, the server's role is explained correctly.
+
+### Поиск с подсказками на JavaScript
+Search with suggestions in JavaScript
+---
+When the user types in the search box, the site shows suggestions from the server. Now a request goes out for every letter, responses sometimes arrive in the wrong order, and the user sees suggestions for old text.
+---
+1. Write a module in JavaScript or TypeScript without libraries.
+2. Send the request 300 ms after the last letter.
+3. Guarantee that an old response never replaces a new one. Cancel unnecessary requests.
+4. Add a cache with a size limit and a retry on a network error.
+5. Describe keyboard control and how it works with a screen reader.
+6. Write tests with fake time and network.
+---
+Request order and cancellation | The delay works, outdated responses are not shown, cancellation does not look like an error.
+Cache and errors | The cache is limited, retries are not endless, the user understands a network error.
+Tests and accessibility | A test reproduces out-of-order responses; keys and element roles are described.
+
+### Счётчик и карточки на React
+Counter and cards in React
+---
+Build a page with three product cards. Each has a name, a price and a quantity with “+” and “−” buttons. The total amount is shown at the bottom.
+---
+1. Create a card component and pass data through props.
+2. The quantity is never below zero.
+3. The total updates immediately and is not stored as separate state.
+4. Paste the code and explain why the state is in that particular component.
+---
+Working page | The quantity and total change correctly, there are no negative values.
+Components and state | State is lifted to the common component, the total is calculated, state is not changed directly.
+Clarity | The code is easy to read, the explanation is correct.
+
+### Большая таблица на React
+Large table in React
+---
+An admin panel has a table of 20,000 orders. It has search, sorting, row selection and status editing right in the table. Now the page freezes on every letter typed.
+---
+1. Explain how you will find the cause of the slowdown and which tools you will use.
+2. Propose the structure of components and state.
+3. Show the code: rendering only visible rows, search without input delay, status editing.
+4. The status changes on screen immediately and goes back if the server returns an error.
+5. Say where useMemo, useCallback and memo help and where they are unnecessary.
+6. When is it better to move search and sorting to the server?
+---
+Performance | The cause is measured, not guessed; rows are rendered partially, typing is not blocked.
+State and editing | The instant change is undone on error; quick repeated edits do not get mixed up.
+Justified decisions | Memoisation is used where it helps, the boundary with the server is explained.
+
+### Страница статьи с меню и темами
+Article page with a menu and themes
+---
+Build a blog page: a header with a menu, an article with images and a table, a sidebar, a footer. There are light and dark themes.
+---
+1. Use only HTML and CSS. JavaScript is allowed only for the menu button.
+2. On a phone the menu collapses and the sidebar moves below the article.
+3. Put colours and spacing into CSS variables. The theme follows the system setting.
+4. A wide table must not stretch the page on a phone.
+5. Explain why you chose Grid or Flexbox for each part.
+---
+Grid and responsiveness | The page is comfortable from 320 to 1440 px, the table scrolls inside its own block.
+Themes and variables | Both themes are readable, colours are not repeated all over the file.
+Markup | Semantic tags, correct heading order, the menu works with a keyboard.
+
+### Набор элементов интерфейса на CSS
+CSS component library
+---
+Five teams in a company build buttons, fields and dialogs in their own way. A shared set of styles is needed that suits all sites and does not break existing pages.
+---
+1. Describe the variables: colours, spacing, fonts, corner radius. How does a team adapt them to its brand?
+2. Build a button, a field with an error, a modal dialog and a tooltip with all their states.
+3. Explain how your styles avoid conflicts with others: layers, naming convention, specificity.
+4. Consider the dark theme, a right-to-left language, text enlarged to 200% and disabled animation.
+5. Propose how to release new versions without breaking the sites.
+---
+Style architecture | Variables have clear levels, conflicts with other styles are thought through.
+Elements and states | Focus, hover, disabled and error exist; zoom, themes and writing direction are considered.
+Rollout | Versions, change warnings and a gradual transition are described.
+
+### Адреса для сервиса рецептов
+Endpoints for a recipe service
+---
+In a recipe app, the user views recipes, searches by name, adds their own, edits it, deletes it and marks favourites.
+---
+1. Make a table: action, HTTP method, address, success code.
+2. For creating a recipe, give an example request and response in JSON.
+3. Describe the responses to three errors: recipe not found, invalid data, someone else's recipe.
+4. Explain the difference between PUT and PATCH and which one you chose.
+---
+Addresses and methods | Addresses name resources, methods match actions, favourites are described logically.
+Responses and errors | Codes 201, 204, 400 or 422, 403 and 404 are used correctly.
+Explanations | The difference between PUT and PATCH is explained correctly.
+
+### Развитие публичного API без поломок
+Evolving a public API without breaking it
+---
+200 companies use your delivery API. You need to split the address field into several fields, speed up a list of a million orders and protect yourself from clients that send thousands of requests per second.
+---
+1. Propose how to change the address field without breaking old clients. Give a step-by-step plan.
+2. Design paging for a million orders. Compare offset and cursor.
+3. Describe rate limiting: rules, response codes and headers.
+4. Make creating an order safe when a request is repeated after a lost connection.
+5. Give example requests and responses for each point.
+---
+Compatibility | There is a transition period, use of the old field is measured, clients are warned.
+Large lists | The drawbacks of offset are named, the cursor has a stable sort order.
+Limits and retries | 429 and Retry-After are used, the idempotency key is stored together with the result.
+
+### Удержание клиентов на SQL
+Customer retention in SQL
+---
+A subscription service keeps data in two tables:
+
+users (id, registered_at, country)
+payments (id, user_id, paid_at, amount)
+
+The manager wants to know whether customers come back for a second purchase.
+---
+Write the queries (PostgreSQL):
+1. For each customer: the date of the first payment, the date of the second and the number of days between them.
+2. By month of first payment: how many customers paid again within 30 days and what share that is.
+3. The running total of payments by day.
+4. The three customers with the highest payment total in each country.
+
+Use window functions where they fit and explain them. Say what you did with customers for whom 30 days have not passed yet.
+---
+Correct queries | The first and second payments are found correctly, the share is calculated from the right group.
+Window functions | Partitioning and order are correct, equal values are handled deliberately.
+Edge cases | Customers with one payment and those for whom 30 days have not passed are considered.
+
+### Ускорение медленного запроса
+Speeding up a slow query
+---
+In PostgreSQL the orders table has 80 million rows: id, customer_id, status, created_at, total. This query takes 40 seconds:
+
+SELECT * FROM orders
+WHERE date(created_at) = '2026-03-01' AND status = 'paid'
+ORDER BY total DESC LIMIT 20;
+
+The only index is on id. About 200 orders are added to the table every second. 90% of rows have the status paid.
+---
+1. Explain why the query is slow.
+2. Rewrite the date condition and propose an index. Justify the column order.
+3. Say what you will look at in EXPLAIN (ANALYZE, BUFFERS) before and after.
+4. How do you create the index without stopping writes? What does the index cost you?
+5. When is it worth partitioning the table, and how will that affect queries?
+---
+Cause | The function on a column, the full scan and the unnecessary columns are found.
+Solution | The date range is half-open, the index fits the query, the low selectivity of status is considered.
+Safe rollout | CREATE INDEX CONCURRENTLY is proposed; the cost for writes and a way to check the result are named.
+
+### Первый взгляд на данные опроса
+A first look at survey data
+---
+A café surveyed its guests. Answers (age; rating from 1 to 5; bill amount):
+
+22; 5; 450
+35; 4; 900
+41; 2; 1100
+27; 5; 520
+33; ; 760
+29; 4; 610
+38; 1; 980
+24; 5; 15000
+---
+1. Find the problems in the data and say what to do about them.
+2. Calculate the average rating, and the mean and median bill. Explain why they differ so much.
+3. Compare the ratings of guests under 30 and guests aged 30 or over.
+4. Write a conclusion in three sentences and say how far it can be trusted.
+---
+Data quality | The missing rating and the unusual bill are noticed, the decision about them is explained.
+Calculations | The mean, median and group comparison are correct; the missing value is not treated as zero.
+Conclusion | The conclusion follows from the calculations; it says that there is very little data.
+
+### План и разбор A/B-теста
+Planning and reviewing an A/B test
+---
+A shop tested a new payment button. Results after three days:
+
+old: 10,000 visitors, 500 purchases
+new: 10,000 visitors, 560 purchases
+
+The team looked at the result every day and stopped the test as soon as they liked the difference. On phones the new button gave 6.4% against 5.0%, on computers 4.4% against 5.0%.
+---
+1. Calculate the conversion rates and the absolute and relative difference.
+2. Assess statistical significance and give a confidence interval for the difference. Show your working.
+3. Explain the danger of daily checks and stopping early.
+4. What do the different results on phones and computers mean?
+5. Plan a new test: hypothesis, metrics, sample size, duration, decision rule.
+6. Give the manager a recommendation: turn the button on or not.
+---
+Calculations | Conversion rates of 5.0% and 5.6%, the interval and significance are correct, the result is called borderline.
+Critique of the test | Early stopping, the short duration and caution with subgroups are explained.
+New plan and recommendation | The decision rule is set in advance, the sample size is justified, the recommendation is clear.
+
+### Проверка API интернет-магазина
+Testing an online shop API
+---
+A shop has the address POST /orders. Request: {"productId": 15, "quantity": 2, "promo": "HELLO"}. Successful response: 201 and the order number. The quantity is from 1 to 10, the promo code is optional. The user must be signed in.
+---
+1. Write at least 15 checks: normal, error, boundary and access rights.
+2. For each, give the request, the expected code and what to check in the response and the database.
+3. What happens with two identical requests in a row? What questions will you ask the developers?
+4. Automate three checks in any language or in Postman and paste the code.
+5. Say which checks should run on every code change and why.
+---
+Coverage | There are boundaries 0, 1, 10, 11, wrong types, sign-in, other users' data and a repeated request.
+Automation | The checks are independent and test the response content, not only the code.
+Priorities and questions | The choice is justified by risk, the questions reveal gaps in the requirements.
+
+### Стратегия тестирования приложения банка
+Test strategy for a banking app
+---
+A mobile bank releases an update every two weeks. Manual testing takes five days, and automated interface tests fail without a reason in every third run. Last month customers found an error in transfers twice.
+---
+1. Identify the main risks and the order in which to test them.
+2. Divide the checks by level: unit, integration, interface, manual.
+3. Give a plan for dealing with unstable tests.
+4. Describe the testing of a transfer in detail: amounts, repeats, lost connection, simultaneous operations.
+5. Describe release conditions, gradual rollout and rollback.
+6. Choose four quality indicators and explain how each could be abused.
+---
+Risks and levels | The order follows from the risks, most checks do not depend on the interface.
+Testing transfers | Double charging, a lost connection, amount limits and simultaneous operations are considered.
+Release process | The plan for unstable tests is realistic; there are release conditions, rollback and meaningful indicators.
+
+### Разбор экрана заказа еды
+Review of a food ordering screen
+---
+The checkout screen has a big promotional banner at the top, then 14 fields in a row, all required. The “Continue” button is grey and sits at the very bottom. The delivery cost appears only after payment. An error looks like this: “Invalid input”.
+---
+1. Find at least five problems. For each, explain how it gets in the person's way.
+2. Rank the problems by importance.
+3. Propose a fix for the three main ones.
+4. Rewrite the error text for the phone field.
+5. Describe the new order of blocks on the screen.
+---
+Problems | Real obstacles are found, not matters of taste; the order of importance is justified.
+Fixes | The proposals solve the named problems, the delivery cost is visible in advance.
+Texts and order | The error tells the user what to fix, the order of blocks is logical.
+
+### Исследование для сервиса обучения
+Research for a learning service
+---
+1,000 people a month sign up for an online learning service, but only 12% finish the course. The team is sure that badges and leaderboards are needed. No research has been done yet, and there are three weeks for it.
+---
+1. Separate facts from assumptions and write down the research questions.
+2. Choose methods and participants. Who must be invited besides happy students?
+3. Write an interview script of 8–10 questions that do not suggest an answer.
+4. Explain how you will process the answers and compare them with the service's data.
+5. Propose two ideas other than badges and a cheap way to test each one.
+6. How will you discuss the result with the team if it contradicts their idea?
+---
+Research plan | The methods answer the questions, people who dropped out are invited too, the timing is realistic.
+Interview questions | The questions are open, about past experience, without leading wording.
+Conclusions and testing ideas | Answers are compared with data, each idea test has a success criterion.
+
+### Серия писем для новых пользователей
+Email series for new users
+---
+People sign up for an expense tracking app, but half of them never add a single expense. The app is free, an expense can be added by hand or from a photo of a receipt, and there are reminders.
+---
+1. Write a series of three emails: on the day of sign-up, after three days, after a week.
+2. For each, give the goal, subject line, text of up to 700 characters and one button.
+3. Who should not get the second and third emails?
+4. Suggest a second subject line for the first email and explain what you are testing.
+5. Do not invent facts, and do not play on fear or guilt.
+---
+Series logic | Each email has its own goal, the person's actions are considered, the series leads to the first expense.
+Texts | Short, correct, one clear request, the subject line matches the email.
+Honesty and testing | No invented facts or pressure; the subject line test changes one thing.
+
+### Голос бренда и сложное объявление
+Brand voice and a difficult announcement
+---
+A grocery delivery service is raising its subscription price from 199 to 299 a month. The reason: delivery has become more expensive. Current subscribers pay the old price for two more months, then they can cancel in one step. Until now different people wrote the texts, and the service sounded either dry or too cheerful.
+---
+1. Describe the brand voice: 3–4 qualities, each with an example of “we write this” and “we don't write this”.
+2. Write an email to subscribers, a notification of up to 120 characters and an answer for the help section.
+3. Prepare support replies to three harsh messages.
+4. Explain where you placed the news about the price and why.
+5. List the words and techniques that must not be used in this situation.
+---
+Brand voice | The qualities are specific, the examples help another writer to write the same way.
+Announcement | The price, date and way to cancel are visible at once, the reason is honest, the texts agree with each other.
+Difficult replies | A calm tone, an answer to the point, no promises beyond the terms.
+
+### Ответы на частые вопросы
+Answers to common questions
+---
+In one week an online shop's support received 400 requests: 160 “where is my order”, 90 “how do I return an item”, 70 “payment does not go through”, 80 on other topics. The average wait for a reply is 9 hours. Three agents work there.
+---
+1. Decide where to start and support your choice with numbers.
+2. Write reply templates for the three common questions. Mark the places the agent changes for each customer.
+3. Write a help article called “Payment does not go through”.
+4. Make a rule: which requests are taken out of turn and when they are passed to a senior colleague.
+5. Name three indicators that will show an improvement.
+---
+Priorities | The choice is based on the share of requests, the queue rule considers urgency.
+Templates and article | Replies solve the question and sound human; the article goes step by step and does not ask for card details.
+Indicators | Both speed and quality are considered, not just the number of closed requests.
+
+### Поддержка во время большого сбоя
+Support during a major outage
+---
+On Friday at 18:00 payment broke down at a hotel booking service. Some customers were charged but have no booking. In an hour 600 messages arrived, and people are writing on social media too. Some are already standing at the hotel desk. The developers do not know when it will be fixed.
+---
+1. Make a plan for the first hour: who does what and who gets a reply first.
+2. Write a message for the website, a social media reply and a personal reply to someone at the hotel desk.
+3. Write an update for two hours later if there is still no solution.
+4. What must not be promised, and what data must you not ask the customer for?
+5. Prepare a message for after the recovery: refunds, timing, apologies.
+6. Describe the review of the incident: what questions will you ask so that it does not happen again?
+---
+Action plan | People without a place to sleep are helped first, roles are clear, there is contact with the developers.
+Messages to customers | It is honestly stated what is known and when there will be news; there are no unconfirmed deadlines.
+After the outage | Refunds and a review of the causes without looking for someone to blame are described.

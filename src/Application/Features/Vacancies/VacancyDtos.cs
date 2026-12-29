@@ -13,12 +13,12 @@ public sealed record VacancyDto(
     Guid? ProfessionId, string? ProfessionName, SeniorityLevel Seniority, WorkFormat WorkFormat, EmploymentType EmploymentType,
     string? Location, int? SalaryMin, int? SalaryMax, string? SalaryCurrency, VacancyStatus Status,
     DateTime CreatedAt, DateTime? PublishedAt, DateTime? ClosedAt,
-    IReadOnlyList<VacancySkillDto> Skills, int? ApplicationsCount);
+    IReadOnlyList<VacancySkillDto> Skills, int? ApplicationsCount, string? SourceName, string? SourceUrl);
 
 public sealed record VacancyListItemDto(
     Guid Id, Guid CompanyId, string CompanyName, string Title, SeniorityLevel Seniority, WorkFormat WorkFormat,
     EmploymentType EmploymentType, string? Location, int? SalaryMin, int? SalaryMax, string? SalaryCurrency,
-    VacancyStatus Status, DateTime? PublishedAt, IReadOnlyList<string> SkillNames, int? ApplicationsCount);
+    VacancyStatus Status, DateTime? PublishedAt, IReadOnlyList<string> SkillNames, int? ApplicationsCount, string? SourceName);
 
 /// <summary>Изменяемые поля вакансии (статус, даты и автор здесь отсутствуют — защита от mass assignment).</summary>
 public class VacancyRequest

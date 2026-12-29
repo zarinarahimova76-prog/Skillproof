@@ -34,7 +34,7 @@ internal sealed class VacancyService(
         if (!string.IsNullOrWhiteSpace(q.Search))
         {
             var t = q.Search.Trim().ToLower();
-            query = query.Where(v => v.Title.ToLower().Contains(t) || v.Description.ToLower().Contains(t) || v.Company.Name.ToLower().Contains(t));
+            query = query.Where(v => v.Title.ToLower().Contains(t) || v.Description.ToLower().Contains(t) || (v.EmployerName ?? v.Company.Name).ToLower().Contains(t));
         }
 
         query = (q.SortBy?.ToLowerInvariant(), q.Descending) switch
@@ -193,15 +193,15 @@ internal sealed class VacancyService(
     }
 
     private static System.Linq.Expressions.Expression<Func<Vacancy, VacancyListItemDto>> ListProjection(bool withCounts) => v =>
-        new VacancyListItemDto(v.Id, v.CompanyId, v.Company.Name, v.Title, v.Seniority, v.WorkFormat, v.EmploymentType,
+        new VacancyListItemDto(v.Id, v.CompanyId, v.EmployerName ?? v.Company.Name, v.Title, v.Seniority, v.WorkFormat, v.EmploymentType,
             v.Location, v.SalaryMin, v.SalaryMax, v.SalaryCurrency, v.Status, v.PublishedAt,
-            v.Skills.Select(s => s.Skill.Name).ToList(), withCounts ? v.Applications.Count : (int?)null);
+            v.Skills.Select(s => s.Skill.Name).ToList(), withCounts ? v.Applications.Count : (int?)null, v.SourceName);
 
     private static VacancyDto ToDto(Vacancy v, int? applications) => new(
-        v.Id, v.CompanyId, v.Company.Name, v.Company.IsVerified, v.Title, v.Description, v.Requirements,
+        v.Id, v.CompanyId, v.EmployerName ?? v.Company.Name, v.SourceUrl == null && v.Company.IsVerified, v.Title, v.Description, v.Requirements,
         v.ProfessionId, v.Profession?.Name, v.Seniority, v.WorkFormat, v.EmploymentType, v.Location,
         v.SalaryMin, v.SalaryMax, v.SalaryCurrency, v.Status, v.CreatedAt, v.PublishedAt, v.ClosedAt,
         v.Skills.OrderByDescending(s => s.IsRequired).ThenBy(s => s.Skill.Name)
             .Select(s => new VacancySkillDto(s.SkillId, s.Skill.Name, s.IsRequired, s.MinLevel)).ToList(),
-        applications);
+        applications, v.SourceName, v.SourceUrl);
 }

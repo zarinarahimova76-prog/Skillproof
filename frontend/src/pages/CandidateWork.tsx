@@ -7,6 +7,7 @@ import { AiNote, Alert, Badge, Button, Card, Confirm, Empty, Field, Input, Level
 import { SealCelebration } from "../lib/fx";
 import { useAction, useLoad } from "../lib/hooks";
 import { assessmentStatusLabel, assignmentStatusLabel, fmtDate, fmtDateTime, options, skillLevelLabel, submissionStatusLabel } from "../lib/labels";
+import { titleIn, useTaskLang } from "../lib/taskLang";
 import { Difficulty } from "./TasksPages";
 
 const assignmentTone = (s: Schemas["Enums.AssignmentStatus"]) =>
@@ -36,6 +37,7 @@ function Stepper({ status }: { status: Schemas["Enums.AssignmentStatus"] }) {
 }
 
 export function MyAssignmentsPage() {
+  const lang = useTaskLang();
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState<Schemas["Enums.AssignmentStatus"] | "">("");
   const q = useLoad(() => unwrap(client.GET("/api/v1/assignments/mine", { params: { query: { Page: page, PageSize: 12, Status: status || undefined } } })), [page, status]);
@@ -52,7 +54,7 @@ export function MyAssignmentsPage() {
               <li key={a.id}>
                 <Link to={`/my/assignments/${a.id}`} className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-line bg-surface p-4 lift hover:border-accent sm:p-5">
                   <div className="min-w-0">
-                    <div className="font-serif text-lg font-semibold">{a.taskTitle}</div>
+                    <div className="font-serif text-lg font-semibold" lang={lang}>{titleIn(lang, a.taskTitle, a.taskTitles)}</div>
                     <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
                       <Difficulty value={a.difficulty} /><span>Срок: {fmtDate(a.dueAt)}</span><span>Попыток: {a.submissionsCount}</span>
                     </div>
@@ -206,6 +208,8 @@ export function AssignmentPage() {
   const [confirm, setConfirm] = useState(false);
   const reloadAll = () => { asg.reload(); subs.reload(); };
   const as = asg.data;
+  const lang = useTaskLang();
+  const taskTitle = as && titleIn(lang, as.taskTitle, as.taskTitles);
   const list = (subs.data ?? []) as Schemas["Submissions.SubmissionDto"][];
   const sealKey = `sp.sealed.${id}`;
   const [celebrate, setCelebrate] = useState(false);
@@ -221,12 +225,12 @@ export function AssignmentPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      {celebrate && <SealCelebration skill={as?.taskTitle ?? undefined} onClose={closeCelebrate} />}
+      {celebrate && <SealCelebration skill={taskTitle} onClose={closeCelebrate} />}
       <Link to="/my/assignments" className="mb-4 inline-flex items-center gap-1 text-sm text-muted hover:text-ink">← Мои решения</Link>
       <Loader loading={asg.loading} error={asg.error} onRetry={asg.reload}>
         {as && (
           <>
-            <PageHeader eyebrow="Решение" title={as.taskTitle ?? "Задание"} subtitle={`Срок сдачи: ${fmtDateTime(as.dueAt)}`}
+            <PageHeader eyebrow="Решение" title={taskTitle ?? "Задание"} subtitle={`Срок сдачи: ${fmtDateTime(as.dueAt)}`}
               actions={<><Badge tone={assignmentTone(as.status)}>{assignmentStatusLabel[as.status]}</Badge><LinkButton variant="ghost" to={`/tasks/${as.taskId}`}>Условие</LinkButton></>} />
             <Stepper status={as.status} />
             {a.error && <div className="mb-4"><Alert>{a.error}</Alert></div>}
