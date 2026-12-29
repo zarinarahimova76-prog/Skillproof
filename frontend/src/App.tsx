@@ -15,6 +15,7 @@ import { CandidateDetailPage, CandidatesPage, FavoritesPage } from "./pages/Cand
 import { AssessmentPage, EvaluatorPage, TaskEditorPage } from "./pages/EvaluatorPages";
 import { AdminPage } from "./pages/AdminPage";
 import { LandingPage } from "./pages/Landing";
+import { PrivacyPage } from "./pages/PrivacyPage";
 import { DashboardPage } from "./pages/Dashboard";
 
 function Guard({ roles, children }: { roles?: Role[]; children: ReactNode }) {
@@ -41,6 +42,7 @@ export default function App() {
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/confirm-email" element={<ConfirmEmailPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/privacy" element={<PrivacyPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
 
       <Route element={g(<Layout />)}>

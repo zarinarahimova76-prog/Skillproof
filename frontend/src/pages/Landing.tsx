@@ -167,7 +167,7 @@ export function LandingPage() {
       <footer className="bg-forest text-[#a9bdb1]">
         <div className={`${wrap} flex flex-wrap items-center justify-between gap-5 py-8 text-sm`}>
           <Wordmark className="text-white [--accent:#4ade9b] [--on-accent:#05241a]" />
-          <nav aria-label="Подвал" className="flex gap-6"><Link to="/login" className="py-2 hover:text-white">Войти</Link><Link to="/register" className="py-2 hover:text-white">Регистрация</Link></nav>
+          <nav aria-label="Подвал" className="flex flex-wrap gap-x-6"><Link to="/privacy" className="py-2 hover:text-white">Конфиденциальность</Link><Link to="/login" className="py-2 hover:text-white">Войти</Link><Link to="/register" className="py-2 hover:text-white">Регистрация</Link></nav>
         </div>
       </footer>
     </div>
