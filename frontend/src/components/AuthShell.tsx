@@ -6,8 +6,7 @@ import { ThemeToggle } from "./Layout";
 export function AuthShell({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
   return (
     <div className="grid min-h-screen lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-      <aside className="mesh grain relative hidden flex-col justify-between p-10 text-[#eceee6] lg:flex">
-        <div className="grid-bg pointer-events-none absolute inset-0 -z-10" />
+      <aside className="mesh relative hidden flex-col justify-between p-10 text-[#eceee6] lg:flex">
         <Link to="/" className="relative"><Wordmark className="text-[#eceee6]" /></Link>
         <div className="relative max-w-sm">
           <Seal size={72} animate />

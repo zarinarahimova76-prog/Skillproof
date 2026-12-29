@@ -36,21 +36,6 @@ export function CountUp({ value, duration = 1200, suffix = "" }: { value: number
   return <>{n}{suffix}</>;
 }
 
-/** 3D-наклон карточки за курсором. */
-export function Tilt({ children, className = "", max = 9 }: { children: ReactNode; className?: string; max?: number }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const move = (e: React.PointerEvent) => {
-    const el = ref.current;
-    if (!el || reduced()) return;
-    const r = el.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width - 0.5;
-    const y = (e.clientY - r.top) / r.height - 0.5;
-    el.style.transform = `perspective(900px) rotateY(${x * max}deg) rotateX(${-y * max}deg) scale(1.015)`;
-  };
-  const leave = () => { if (ref.current) ref.current.style.transform = ""; };
-  return <div ref={ref} onPointerMove={move} onPointerLeave={leave} className={className} style={{ transition: "transform .25s ease-out", willChange: "transform" }}>{children}</div>;
-}
-
 const COLORS = ["#d6ff4a", "#4ade9b", "#ffffff", "#1fae78", "#f2cd70"];
 
 /** Полноэкранная анимация выдачи печати: удар печати, ударная волна и конфетти. */
@@ -67,7 +52,7 @@ export function SealCelebration({ skill, onClose }: { skill?: string; onClose: (
     return { x: Math.cos(a) * d, y: Math.sin(a) * d - 40 + (i % 5) * 18, rot: (i * 97) % 540 - 270, c: COLORS[i % COLORS.length], delay: (i % 6) * 40 };
   });
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label="Навык подтверждён" className="mesh grain fixed inset-0 z-[70] grid place-items-center p-6 text-center text-white" style={{ position: "fixed", inset: 0, animation: "fade-in .3s ease-out both" }} onClick={onClose}>
+    <div role="dialog" aria-modal="true" aria-label="Навык подтверждён" className="mesh fixed inset-0 z-[70] grid place-items-center p-6 text-center text-white" style={{ position: "fixed", inset: 0, animation: "fade-in .3s ease-out both" }} onClick={onClose}>
       <div className="relative">
         <div className="absolute left-1/2 top-[88px] -translate-x-1/2 -translate-y-1/2">
           <span className="shock absolute -left-24 -top-24 block h-48 w-48 rounded-full border-4 border-signal" />

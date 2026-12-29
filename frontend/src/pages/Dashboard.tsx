@@ -12,8 +12,7 @@ import { Difficulty } from "./TasksPages";
 /** Тёмный баннер-герой с «меш»-градиентом. */
 function Hero({ eyebrow, title, text, cta, aside }: { eyebrow: string; title: ReactNode; text: string; cta?: ReactNode; aside?: ReactNode }) {
   return (
-    <section className="mesh grain relative mb-8 rounded-2xl p-6 text-white sm:p-9">
-      <div className="grid-bg pointer-events-none absolute inset-0 -z-10" />
+    <section className="mesh relative mb-8 rounded-2xl p-6 text-white sm:p-9">
       <div className="flex flex-wrap items-center justify-between gap-8">
         <div className="max-w-xl">
           <div className="eyebrow mb-3 flex items-center gap-2 !text-signal"><span className="h-2 w-2 rounded-[2px] bg-signal" />{eyebrow}</div>

@@ -226,8 +226,7 @@ function Overview({ p, go }: { p: Profile; go: (t: Tab) => void }) {
   const done = checks.filter((c) => c.ok).length;
   return (
     <div className="space-y-6">
-      <section className="mesh grain relative rounded-2xl p-6 text-white sm:p-8">
-        <div className="grid-bg pointer-events-none absolute inset-0 -z-10" />
+      <section className="mesh relative rounded-2xl p-6 text-white sm:p-8">
         <div className="flex flex-wrap items-center gap-8">
           <ProgressRing value={(done / checks.length) * 100} size={120} label={<div className="num text-4xl font-semibold">{done}<span className="text-lg text-[#9fb3a8]">/{checks.length}</span></div>} />
           <div className="min-w-0 flex-1">

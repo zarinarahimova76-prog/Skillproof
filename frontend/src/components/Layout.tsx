@@ -42,7 +42,7 @@ function Sidebar({ items, onNav }: { items: NavItem[]; onNav?: () => void }) {
   const fullName = `${user?.firstName ?? ""} ${user?.lastName ?? ""}`.trim();
   const roles = user?.roles.map((r) => roleLabel[r] ?? r).join(", ");
   return (
-    <div className="mesh grain flex h-full flex-col text-[#e8efe9]">
+    <div className="mesh flex h-full flex-col text-[#e8efe9]">
       <div className="px-5 pb-4 pt-5"><Link to="/home" onClick={onNav} aria-label="SkillProof — главная"><Wordmark className="text-white" /></Link></div>
       <nav aria-label="Основная навигация" className="flex-1 overflow-y-auto px-3 pb-4">
         {groups.map((g) => (

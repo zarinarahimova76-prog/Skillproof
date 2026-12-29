@@ -1,148 +1,175 @@
+import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { Icon, type IconName } from "../components/Icon";
+import { Icon } from "../components/Icon";
 import { ThemeToggle } from "../components/Layout";
-import { LinkButton, Seal, Wordmark, cx } from "../components/ui";
-import { CountUp, Reveal, Tilt } from "../lib/fx";
+import { LevelMeter, LinkButton, Seal, Wordmark } from "../components/ui";
 
-const SKILLS = ["ASP.NET Core", "React", "TypeScript", "PostgreSQL", "Docker", "Python", "Kubernetes", "UX-дизайн", "Data Science", "Go", "Kotlin", "DevOps", "QA-автоматизация", "SQL", "Swift", "Product Analytics"];
+const SKILLS = ["ASP.NET Core", "React", "TypeScript", "PostgreSQL", "Docker", "Python", "Kubernetes", "UX-дизайн", "Go", "QA-автоматизация", "SQL"];
+const SCORES = [{ name: "Корректность", got: 27, max: 30 }, { name: "Качество кода", got: 36, max: 40 }, { name: "Тесты", got: 28, max: 30 }];
+const TOTAL = SCORES.reduce((a, s) => a + s.got, 0);
 
-function Certificate() {
+function Scores() {
   return (
-    <Tilt className="relative mx-auto w-full max-w-md">
-      <div className="absolute -inset-6 -z-10 rounded-[2rem] bg-[radial-gradient(circle_at_50%_40%,rgb(214_255_74/.28),transparent_65%)] blur-2xl" />
-      <div className="cert rounded-2xl border p-7 text-ink shadow-[0_40px_80px_-30px_rgb(0_0_0/.6)]" style={{ background: "linear-gradient(160deg,#fdfcf8 55%,#dcf1e5)" }}>
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <div className="eyebrow !text-[#56615a]">Сертификат навыка</div>
-            <div className="mt-1.5 font-serif text-3xl font-semibold leading-none">ASP.NET Core</div>
-            <div className="mt-2 text-sm text-[#56615a]">Backend · задание «REST API»</div>
-          </div>
-          <Seal size={72} animate />
+    <dl className="space-y-3 text-sm">
+      {SCORES.map((s) => (
+        <div key={s.name}>
+          <div className="flex justify-between gap-3"><dt>{s.name}</dt><dd className="num font-semibold">{s.got} из {s.max}</dd></div>
+          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-sunken"><div className="h-full rounded-full bg-accent" style={{ width: `${(s.got / s.max) * 100}%` }} /></div>
         </div>
-        <div className="mt-7 grid grid-cols-2 gap-6">
-          <div>
-            <div className="eyebrow mb-2 !text-[#56615a]">Уровень</div>
-            <div className="flex gap-1">{[0, 1, 2, 3].map((i) => <span key={i} className={cx("h-2.5 w-7 rounded-[2px]", i < 3 ? "seg-fill bg-[#0a6b4c]" : "bg-[#d9d3c3]")} style={{ animationDelay: `${0.5 + i * 0.25}s` }} />)}</div>
-            <div className="mt-2 text-sm font-medium">Продвинутый</div>
-          </div>
-          <div>
-            <div className="eyebrow mb-1 !text-[#56615a]">Результат</div>
-            <div className="num text-5xl font-semibold leading-none text-[#0a6b4c]"><CountUp value={91} duration={1800} /><span className="text-xl text-[#56615a]">%</span></div>
-          </div>
-        </div>
-        <div className="mt-7 space-y-3 border-t border-[#d9d3c3] pt-5 text-sm">
-          {[["Корректность", "9 / 10", 90], ["Качество кода", "18 / 20", 90], ["Тесты", "9 / 10", 90]].map(([n, v, w], i) => (
-            <div key={n as string}>
-              <div className="flex justify-between"><span>{n}</span><span className="num font-semibold">{v}</span></div>
-              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#ece8dc]"><div className="seg-fill h-full rounded-full bg-[#0a6b4c]" style={{ width: `${w}%`, animationDelay: `${0.9 + i * 0.2}s`, animationDuration: "1s" }} /></div>
-            </div>
-          ))}
-        </div>
-        <div className="mt-6 flex items-center justify-between text-xs text-[#56615a]"><span>Проверено экспертом</span><span className="font-mono">SP-2026-0417</span></div>
-      </div>
-      <span className="absolute -left-10 bottom-24 hidden rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-medium text-white backdrop-blur md:block" style={{ ["--r" as string]: "-6deg", animation: "floaty 6s ease-in-out infinite" }}>✓ Проверено человеком</span>
-      <span className="absolute -right-4 bottom-16 hidden rounded-full bg-signal px-3 py-1.5 text-xs font-bold text-[#0a1f17] md:block" style={{ ["--r" as string]: "5deg", animation: "floaty 7s ease-in-out -2s infinite" }}>+1 печать</span>
-    </Tilt>
+      ))}
+    </dl>
   );
 }
 
-const STEPS: { icon: IconName; title: string; text: string }[] = [
-  { icon: "file", title: "Берёте задание", text: "Реальная задача с критериями, сроком и понятным результатом. Никаких тестов на зубрёжку." },
-  { icon: "shield", title: "Эксперт проверяет", text: "Оценщик смотрит решение по каждому критерию и пишет комментарии. AI лишь готовит черновик, решает человек." },
-  { icon: "check", title: "Получаете печать", text: "Навык получает уровень, балл и печать. Это доказательство, а не строчка в резюме." },
-];
+/** Пример сертификата: бумажный лист с рамкой и крупной печатью. */
+function Certificate() {
+  return (
+    <figure className="mx-auto w-full max-w-md lg:max-w-none">
+      <div className="paper relative rounded-md p-3 shadow-[0_36px_60px_-24px_rgb(0_0_0/.65)] sm:rotate-2">
+        <div className="border border-accent/45 px-5 pb-5 pt-7 outline outline-1 outline-offset-4 outline-accent/20 sm:px-8 sm:pb-7 sm:pt-9">
+          <p className="text-sm text-muted">Навык подтверждён</p>
+          <p className="mt-1 pr-20 font-serif text-4xl font-semibold leading-none sm:pr-28 sm:text-5xl">ASP.NET Core</p>
+          <p className="mt-3 text-sm text-muted">Задание «REST API для каталога»</p>
+          <div className="absolute right-6 top-7 rotate-[-10deg] sm:right-9 sm:top-9">
+            <span className="hidden sm:block"><Seal size={116} animate label="Печать подтверждения" /></span>
+            <span className="sm:hidden"><Seal size={76} animate label="Печать подтверждения" /></span>
+          </div>
+          <div className="mt-9 flex flex-wrap items-end justify-between gap-4">
+            <div><p className="num text-7xl font-semibold leading-[.8] text-accent">{TOTAL}%</p><p className="mt-3 text-sm text-muted">результат</p></div>
+            <LevelMeter level="Advanced" label="Продвинутый" />
+          </div>
+          <div className="mt-7 border-t border-line pt-5"><Scores /></div>
+        </div>
+      </div>
+      <figcaption className="mt-7 text-center text-[13px] text-[#a9bdb1]">Пример: так выглядит подтверждённый навык</figcaption>
+    </figure>
+  );
+}
+
+function Step({ title, text, children }: { title: string; text: string; children: ReactNode }) {
+  return (
+    <li className="flex flex-col">
+      <div className="flex min-h-[15.5rem] flex-1 flex-col justify-center rounded-xl bg-sunken p-5 sm:p-6">{children}</div>
+      <h3 className="mt-6 text-2xl">{title}</h3>
+      <p className="mt-2 text-base text-muted">{text}</p>
+    </li>
+  );
+}
+
+function Steps() {
+  const sheet = "rounded-lg border border-line bg-surface p-5";
+  return (
+    <ol className="mt-12 grid gap-12 lg:grid-cols-3 lg:gap-8">
+      <Step title="Берёте задание" text="Реальная задача с критериями, сроком и понятным результатом. Никаких тестов на зубрёжку.">
+        <div className={sheet}>
+          <p className="font-serif text-lg font-semibold leading-snug">REST API для каталога</p>
+          <p className="mt-1 flex items-center gap-1.5 text-sm text-muted"><Icon name="clock" size={15} /> 7 дней на решение</p>
+          <ul className="mt-4 space-y-2 border-t border-line pt-4 text-sm">
+            {["Поиск и фильтры", "Понятные ошибки", "Покрытие тестами"].map((c) => <li key={c} className="flex items-center gap-2"><Icon name="check" size={16} className="text-accent" />{c}</li>)}
+          </ul>
+        </div>
+      </Step>
+      <Step title="Эксперт проверяет" text="Оценщик смотрит решение по каждому критерию и пишет комментарии. AI лишь готовит черновик, решает человек.">
+        <div className={sheet}>
+          <Scores />
+          <p className="mt-4 border-t border-line pt-4 text-sm">«Чистые границы слоёв. Добавьте тест на пустой список».</p>
+        </div>
+      </Step>
+      <Step title="Получаете печать" text="Навык получает уровень, балл и печать. Это видят работодатели, когда ищут специалиста.">
+        <div className={`${sheet} flex flex-col items-center py-7 text-center`}>
+          <Seal size={92} label="Печать подтверждения" />
+          <p className="mt-4 font-serif text-2xl font-semibold leading-tight">ASP.NET Core</p>
+          <div className="mt-3"><LevelMeter level="Advanced" label="Продвинутый" /></div>
+        </div>
+      </Step>
+    </ol>
+  );
+}
+
+const PROFILE = [["ASP.NET Core", "Advanced", "Продвинутый"], ["PostgreSQL", "Intermediate", "Средний"], ["Docker", "Intermediate", "Средний"]];
 
 export function LandingPage() {
+  const wrap = "mx-auto w-full max-w-6xl px-4 sm:px-6";
   return (
     <div className="min-h-screen bg-bg">
-      <section className="mesh grain relative text-white">
-        <div className="grid-bg pointer-events-none absolute inset-0 -z-10" />
-        <header className="mx-auto flex h-18 max-w-6xl items-center justify-between px-4 py-4">
+      <div className="mesh text-white">
+        <header className={`${wrap} flex items-center justify-between py-4`}>
           <Link to="/" aria-label="SkillProof"><Wordmark className="text-white" /></Link>
           <nav className="flex items-center gap-1" aria-label="Вход">
             <ThemeToggle className="!text-[#b9cbc0] hover:!bg-white/10 hover:!text-white" />
-            <Link to="/login" className="rounded-md px-3 py-2 text-sm font-medium text-[#d5e3da] hover:bg-white/10">Войти</Link>
-            <LinkButton to="/register" variant="signal" className="hidden sm:inline-flex">Регистрация</LinkButton>
+            <Link to="/login" className="rounded-md px-3 py-2.5 text-sm font-medium text-[#d5e3da] hover:bg-white/10">Войти</Link>
+            <LinkButton to="/register" variant="signal" className="min-h-10 max-sm:!hidden">Регистрация</LinkButton>
           </nav>
         </header>
-
-        <div className="mx-auto grid max-w-6xl items-center gap-14 px-4 pb-24 pt-10 lg:grid-cols-[1.05fr_.95fr] lg:pb-32 lg:pt-16">
-          <div className="page-enter">
-            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs font-medium text-[#d5e3da] backdrop-blur">
-              <span className="h-2 w-2 rounded-full bg-signal" style={{ animation: "pulse-ring 1.8s ease-out infinite" }} />Платформа подтверждённых навыков
+        <section className={`${wrap} grid grid-cols-1 items-center gap-14 pb-16 pt-10 lg:grid-cols-[1.1fr_.9fr] lg:gap-16 lg:pb-24 lg:pt-14`}>
+          <div>
+            <h1 className="text-balance text-[2.4rem] leading-[1.05] sm:text-6xl lg:text-[4.25rem]">Навык — это не заявление. Это доказательство.</h1>
+            <p className="mt-6 max-w-xl text-lg text-[#c3d3c9]">Выполните реальное задание, получите оценку эксперта и покажите работодателю профиль, где каждый навык подтверждён печатью.</p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <LinkButton to="/register" variant="signal" className="min-h-12 px-6 text-base">Получить первую печать <Icon name="arrow" size={17} /></LinkButton>
+              <LinkButton to="/login" variant="ghost" className="min-h-12 border border-white/25 px-6 text-base text-white hover:bg-white/10">Войти</LinkButton>
             </div>
-            <h1 className="text-[2.9rem] leading-[1.02] sm:text-7xl">Навык — это не заявление.<br /><span className="gradient-text">Это доказательство.</span></h1>
-            <p className="mt-7 max-w-xl text-lg text-[#b9cbc0]">Выполняйте реальные задания, получайте проверку экспертов и собирайте профиль, где у каждого навыка есть печать, уровень и история подтверждения.</p>
-            <div className="mt-9 flex flex-wrap gap-3">
-              <LinkButton to="/register" variant="signal" className="min-h-12 px-7 text-base">Получить первую печать <Icon name="arrow" size={17} /></LinkButton>
-              <LinkButton to="/login" variant="ghost" className="min-h-12 px-6 text-base text-white hover:bg-white/10">Войти</LinkButton>
-            </div>
-            <dl className="mt-12 grid max-w-md grid-cols-3 gap-6 border-t border-white/10 pt-6">
-              {[["4", "уровня навыка"], ["50%", "порог печати"], ["3", "роли в системе"]].map(([v, l]) => (
-                <div key={l}><dt className="num text-3xl font-semibold text-signal">{v}</dt><dd className="mt-1 text-xs text-[#9fb3a8]">{l}</dd></div>
-              ))}
-            </dl>
           </div>
-          <div className="page-enter" style={{ animationDelay: ".15s" }}><Certificate /></div>
-        </div>
-      </section>
-
-      <div className="marquee overflow-hidden border-y border-line bg-sunken py-4" aria-hidden="true">
-        <div className="marquee-track">
-          {[...SKILLS, ...SKILLS].map((s, i) => (
-            <span key={i} className="mx-3 inline-flex items-center gap-2 rounded-full border border-line-strong bg-surface px-4 py-1.5 text-sm font-medium"><Seal size={16} label="" />{s}</span>
-          ))}
-        </div>
+          <Certificate />
+        </section>
       </div>
 
-      <section className="mx-auto max-w-6xl px-4 py-24">
-        <Reveal><div className="eyebrow mb-3">Как это работает</div><h2 className="max-w-2xl text-4xl sm:text-6xl">Три шага от «умею» до «доказано»</h2></Reveal>
-        <ol className="relative mt-14 grid gap-6 md:grid-cols-3">
-          <div className="absolute left-[16%] right-[16%] top-9 -z-0 hidden h-px bg-gradient-to-r from-transparent via-accent/60 to-transparent md:block" />
-          {STEPS.map((s, i) => (
-            <Reveal as="li" key={s.title} delay={i * 140} className="lift relative rounded-2xl border border-line bg-surface p-7">
-              <span className="grid h-14 w-14 place-items-center rounded-2xl bg-forest text-signal shadow-lg"><Icon name={s.icon} size={24} /></span>
-              <div className="num absolute right-6 top-5 text-6xl font-semibold text-accent/15">0{i + 1}</div>
-              <h3 className="mt-6 text-2xl">{s.title}</h3>
-              <p className="mt-3 text-muted">{s.text}</p>
-            </Reveal>
-          ))}
-        </ol>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-4 pb-24">
-        <Reveal><div className="eyebrow mb-3">Для кого</div><h2 className="max-w-2xl text-4xl sm:text-6xl">Одна платформа, три роли</h2></Reveal>
-        <div className="mt-12 grid gap-5 md:grid-cols-6">
-          <Reveal className="lift mesh grain relative flex min-h-[20rem] flex-col justify-end rounded-2xl p-8 text-white md:col-span-3 md:row-span-2">
-            <Icon name="user" size={30} className="text-signal" />
-            <h3 className="mt-5 text-3xl">Кандидатам</h3>
-            <p className="mt-3 max-w-sm text-[#b9cbc0]">Соберите профиль из подтверждённых навыков и откройте его работодателям. Подсказки AI помогут сделать его заметнее.</p>
-            <LinkButton to="/register" variant="signal" className="mt-6 w-fit">Создать профиль <Icon name="arrow" size={15} /></LinkButton>
-          </Reveal>
-          <Reveal delay={120} className="lift rounded-2xl border border-line bg-surface p-7 md:col-span-3">
-            <Icon name="briefcase" size={26} className="text-accent" />
-            <h3 className="mt-4 text-2xl">Работодателям</h3>
-            <p className="mt-2 text-muted">Ищите по уровню и баллам навыков. Подбор по вакансии показывает, чем кандидат подтвердил пригодность.</p>
-            <Link to="/register" className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-accent-ink hover:underline">Найти кандидатов <Icon name="arrow" size={14} /></Link>
-          </Reveal>
-          <Reveal delay={240} className="lift rounded-2xl border border-line bg-surface p-7 md:col-span-3">
-            <Icon name="shield" size={26} className="text-accent" />
-            <h3 className="mt-4 text-2xl">Оценщикам</h3>
-            <p className="mt-2 text-muted">Создавайте задания и проверяйте решения. Окончательное слово всегда за вами.</p>
-          </Reveal>
+      <section className="border-b border-line bg-surface py-9">
+        <div className={`${wrap} grid gap-x-12 gap-y-4 lg:grid-cols-[14rem_1fr] lg:items-baseline`}>
+          <h2 className="font-sans text-base font-medium tracking-normal text-muted">Что можно подтвердить</h2>
+          <ul className="flex flex-wrap gap-x-7 gap-y-2 font-serif text-xl font-semibold sm:text-2xl">{SKILLS.map((s) => <li key={s}>{s}</li>)}</ul>
         </div>
       </section>
 
-      <section className="px-4 pb-24">
-        <Reveal className="mesh grain relative mx-auto flex max-w-6xl flex-col items-start justify-between gap-8 rounded-3xl p-10 text-white sm:flex-row sm:items-center sm:p-14">
-          <div>
-            <h2 className="text-4xl sm:text-5xl">Первая печать — <span className="gradient-text">за одно задание</span></h2>
-            <p className="mt-3 max-w-lg text-[#b9cbc0]">Регистрация занимает минуту. Подтвердите e-mail и берите задания.</p>
-          </div>
-          <LinkButton to="/register" variant="signal" className="min-h-14 shrink-0 px-9 text-lg">Начать бесплатно</LinkButton>
-        </Reveal>
+      <section className={`${wrap} py-20 lg:py-24`}>
+        <h2 className="max-w-2xl text-balance text-4xl sm:text-5xl">Три шага от «умею» до «доказано»</h2>
+        <Steps />
       </section>
-      <footer className="border-t border-line py-8 text-center text-xs text-muted">SkillProof · навыки, подтверждённые делом</footer>
+
+      <section className="border-t border-line bg-surface">
+        <div className={`${wrap} grid gap-12 py-20 lg:grid-cols-2 lg:gap-16 lg:py-24`}>
+          <div className="mesh flex flex-col justify-between gap-10 rounded-2xl p-6 text-white ring-1 ring-white/10 sm:p-9">
+            <div>
+              <h2 className="text-4xl">Кандидатам</h2>
+              <p className="mt-4 text-base text-[#c3d3c9]">Соберите профиль из подтверждённых навыков и откройте его работодателям. Подсказки AI помогут сделать его заметнее.</p>
+              <LinkButton to="/register" variant="signal" className="mt-6 min-h-11 px-5">Создать профиль <Icon name="arrow" size={15} /></LinkButton>
+            </div>
+            <ul className="paper divide-y divide-line rounded-lg px-5" aria-label="Пример профиля">
+              {PROFILE.map(([name, level, label]) => (
+                <li key={name} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-3.5"><Seal size={30} label="" /><span className="flex-1 font-serif text-lg font-semibold leading-tight">{name}</span><span className="max-sm:w-full max-sm:pl-[42px]"><LevelMeter level={level} label={label} /></span></li>
+              ))}
+            </ul>
+          </div>
+          <div className="flex flex-col justify-center divide-y divide-line">
+            <div className="pb-10">
+              <h2 className="text-4xl">Работодателям</h2>
+              <p className="mt-4 text-base text-muted">Ищите по уровню и баллам навыков. Подбор по вакансии показывает, чем кандидат подтвердил пригодность.</p>
+              <LinkButton to="/register" variant="primary" className="mt-6 min-h-11 px-5">Найти кандидатов <Icon name="arrow" size={15} /></LinkButton>
+            </div>
+            <div className="pt-10">
+              <h2 className="text-4xl">Экспертам</h2>
+              <p className="mt-4 text-base text-muted">Создавайте задания и проверяйте решения по критериям. Окончательное слово всегда за вами.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="bg-signal text-[#0a1f17]">
+        <div className={`${wrap} flex flex-col items-start justify-between gap-8 py-14 sm:flex-row sm:items-center lg:py-16`}>
+          <div>
+            <h2 className="text-balance text-4xl sm:text-5xl">Первая печать — за одно задание</h2>
+            <p className="mt-3 max-w-lg text-lg">Создайте аккаунт и выберите задание по своему навыку.</p>
+          </div>
+          <LinkButton to="/register" variant="ghost" className="min-h-13 shrink-0 bg-[#0a1f17] px-8 !text-lg text-white hover:bg-[#12362a]">Начать бесплатно</LinkButton>
+        </div>
+      </section>
+
+      <footer className="bg-forest text-[#a9bdb1]">
+        <div className={`${wrap} flex flex-wrap items-center justify-between gap-5 py-8 text-sm`}>
+          <Wordmark className="text-white [--accent:#4ade9b] [--on-accent:#05241a]" />
+          <nav aria-label="Подвал" className="flex gap-6"><Link to="/login" className="py-2 hover:text-white">Войти</Link><Link to="/register" className="py-2 hover:text-white">Регистрация</Link></nav>
+        </div>
+      </footer>
     </div>
   );
 }
