@@ -277,3 +277,22 @@ TEST_POSTGRES_CONNECTION="Host=localhost;Port=5432;Database=postgres;Username=po
 - Access-токен остаётся действительным до истечения срока (15 минут) даже после смены пароля или logout; refresh-токены при этом отзываются.
 - Без настроенного SMTP письма (подтверждение, сброс пароля) пишутся в лог — для продакшена задайте `Smtp__*`.
 - Файлы хранятся на локальном диске (том Docker); для нескольких инстансов нужно общее хранилище.
+
+## Хостинг на Railway
+
+Корневой `Dockerfile` собирает API и фронтенд в один контейнер. Сервисы одного проекта:
+
+1. **Postgres** — база из каталога Railway.
+2. **SkillProof** — этот репозиторий, корень. Переменные:
+
+   ```
+   ConnectionStrings__Postgres=Host=${{Postgres.PGHOST}};Port=${{Postgres.PGPORT}};Database=${{Postgres.PGDATABASE}};Username=${{Postgres.PGUSER}};Password=${{Postgres.PGPASSWORD}}
+   Jwt__SigningKey=<openssl rand -base64 48>
+   Auth__RequireConfirmedEmail=false
+   Bootstrap__AdminEmail=<почта администратора>
+   Bootstrap__AdminPassword=<пароль администратора>
+   ```
+
+   `Auth__RequireConfirmedEmail=false` нужен, пока не настроен SMTP. Чтобы загруженные файлы переживали перезапуск,
+   подключите volume на `/app/uploads` и добавьте `RAILWAY_RUN_UID=0`.
+3. **Планировщик дома** — этот же репозиторий, Root Directory `sites/domplanner`.

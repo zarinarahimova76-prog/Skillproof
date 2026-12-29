@@ -39,15 +39,24 @@ export function RegisterPage() {
   const a = useAction();
   const [kind, setKind] = useState<"candidate" | "employer">("candidate");
   const [f, setF] = useState({ firstName: "", lastName: "", email: "", password: "" });
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState<"" | "mail" | "ready">("");
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const path = kind === "candidate" ? "/api/v1/auth/register/candidate" : "/api/v1/auth/register/employer";
     const r = await a.run(() => unwrap(client.POST(path, { body: { ...f, email: f.email.trim() } })));
-    if (r) setDone(true);
+    if (r) setDone(r.requiresEmailConfirmation ? "mail" : "ready");
   };
+
+  if (done === "ready") return (
+    <AuthShell title="Аккаунт создан">
+      <div className="space-y-4 text-sm">
+        <Alert kind="success">Готово, теперь можно войти.</Alert>
+        <Link to="/login" className="font-medium text-accent-ink underline-offset-4 hover:underline">Перейти ко входу</Link>
+      </div>
+    </AuthShell>
+  );
 
   if (done) return (
     <AuthShell title="Проверьте почту">

@@ -64,7 +64,7 @@ internal sealed class AuthService(
         }, ct);
 
         await SendConfirmationEmailAsync(user, ct);
-        return new RegisterResponse(user.Id, user.Email!, true);
+        return new RegisterResponse(user.Id, user.Email!, _options.RequireConfirmedEmail);
     }
 
     public async Task<AuthResponse> LoginAsync(LoginRequest request, CancellationToken ct)

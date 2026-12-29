@@ -38,6 +38,15 @@ if (app.Configuration.GetValue("Swagger:Enabled", app.Environment.IsDevelopment(
     });
 }
 
+// Бесплатный хостинг даёт один контейнер: если рядом лежит собранный фронтенд, API отдаёт и его.
+var hasFrontend = File.Exists(Path.Combine(app.Environment.WebRootPath ?? "wwwroot", "index.html"));
+if (hasFrontend)
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        OnPrepareResponse = c => c.Context.Response.Headers.CacheControl =
+            c.Context.Request.Path.StartsWithSegments("/assets") ? "public, max-age=31536000, immutable" : "no-cache"
+    });
+
 app.UseCors(ServiceCollectionExtensions.CorsPolicy);
 app.UseAuthentication();
 app.UseRateLimiter();
@@ -46,6 +55,12 @@ app.UseAuthorization();
 app.MapControllers();
 app.MapHealthChecks("/health/live", new() { Predicate = _ => false }).AllowAnonymous();
 app.MapHealthChecks("/health/ready", new() { Predicate = r => r.Tags.Contains("ready") }).AllowAnonymous();
+
+if (hasFrontend)
+{
+    app.MapFallback("/api/{**rest}", () => Results.NotFound()).AllowAnonymous();
+    app.MapFallbackToFile("index.html").AllowAnonymous();
+}
 
 app.Run();
 
