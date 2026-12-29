@@ -43,6 +43,8 @@ public static class DependencyInjection
 
         services.AddOptions<JwtOptions>().Bind(config.GetSection(JwtOptions.Section)).ValidateDataAnnotations().ValidateOnStart();
         services.Configure<SmtpOptions>(config.GetSection(SmtpOptions.Section));
+        services.Configure<BrevoOptions>(config.GetSection(BrevoOptions.Section));
+        services.Configure<EmailOptions>(config.GetSection(EmailOptions.Section));
         services.Configure<FileStorageOptions>(config.GetSection(FileStorageOptions.Section));
         services.Configure<DatabaseOptions>(config.GetSection(DatabaseOptions.Section));
         services.Configure<BootstrapOptions>(config.GetSection(BootstrapOptions.Section));
@@ -61,10 +63,17 @@ public static class DependencyInjection
         services.AddSingleton<ITokenService, TokenService>();
         services.AddSingleton<IFileStorage, LocalFileStorage>();
 
-        if (string.IsNullOrWhiteSpace(config[$"{SmtpOptions.Section}:Host"]))
-            services.AddSingleton<IEmailSender, LoggingEmailSender>();
-        else
+        var brevo = config.GetSection(BrevoOptions.Section).Get<BrevoOptions>() ?? new BrevoOptions();
+        if (brevo.IsConfigured)
+            services.AddHttpClient<IEmailSender, BrevoEmailSender>(c =>
+            {
+                c.BaseAddress = new Uri(brevo.BaseUrl.TrimEnd('/') + "/");
+                c.Timeout = TimeSpan.FromSeconds(15);
+            });
+        else if (!string.IsNullOrWhiteSpace(config[$"{SmtpOptions.Section}:Host"]))
             services.AddSingleton<IEmailSender, SmtpEmailSender>();
+        else
+            services.AddSingleton<IEmailSender, LoggingEmailSender>();
 
         return services;
     }

@@ -90,6 +90,7 @@ export function toApiError(status: number, body: unknown): ApiError {
   const p = (body ?? {}) as { detail?: string; title?: string; code?: string; errors?: Record<string, string[]> };
   let msg = STATUS_TEXT[status] ?? p.detail ?? p.title ?? "Не удалось выполнить запрос.";
   if (p.code === "ai_unavailable") msg = "AI-функции не настроены на сервере (нет ключа ANTHROPIC_API_KEY).";
+  else if (p.code === "email_unavailable") msg = "Сброс пароля пока недоступен: на сайте не настроена отправка писем.";
   else if (p.errors && Object.keys(p.errors).length) msg = Object.values(p.errors).flat().join(" ");
   else if ([400, 401, 422].includes(status) && p.detail) msg = p.detail;
   return new ApiError(status, msg, p.code, p.errors);

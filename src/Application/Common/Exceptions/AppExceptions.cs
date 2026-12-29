@@ -35,5 +35,8 @@ public sealed class ValidationFailedException : AppException
 /// <summary>AI-функции недоступны (не задан ключ или отключены в конфигурации) — HTTP 503.</summary>
 public sealed class AiUnavailableException(string message = "AI features are not configured on this server.") : AppException(message, "ai_unavailable");
 
+/// <summary>Почта не настроена на сервере, письмо отправить нельзя — HTTP 503.</summary>
+public sealed class EmailUnavailableException(string message = "Email delivery is not configured on this server.") : AppException(message, "email_unavailable");
+
 /// <summary>Сбой при обращении к AI-провайдеру или некорректный ответ модели — HTTP 502.</summary>
 public sealed class AiFailedException(string message) : AppException(message, "ai_failed");

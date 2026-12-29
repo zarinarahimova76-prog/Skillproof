@@ -23,6 +23,25 @@ public sealed class SmtpOptions
     public bool UseSsl { get; set; } = true;
 }
 
+/// <summary>Brevo: отправка писем по HTTPS. Ключ задаётся только через окружение (Brevo__ApiKey).</summary>
+public sealed class BrevoOptions
+{
+    public const string Section = "Brevo";
+    public string? ApiKey { get; set; }
+    /// <summary>Адрес отправителя, подтверждённый в Brevo.</summary>
+    public string? FromEmail { get; set; }
+    public string FromName { get; set; } = "SkillProof";
+    public string BaseUrl { get; set; } = "https://api.brevo.com/";
+    public bool IsConfigured => !string.IsNullOrWhiteSpace(ApiKey) && !string.IsNullOrWhiteSpace(FromEmail);
+}
+
+public sealed class EmailOptions
+{
+    public const string Section = "Email";
+    /// <summary>Писать текст писем в журнал, если почта не настроена. Только для локального запуска: в письмах есть ссылки для входа.</summary>
+    public bool LogBodies { get; set; }
+}
+
 public sealed class FileStorageOptions
 {
     public const string Section = "FileStorage";

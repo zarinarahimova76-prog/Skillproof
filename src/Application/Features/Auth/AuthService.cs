@@ -178,13 +178,15 @@ internal sealed class AuthService(
 
     public async Task ForgotPasswordAsync(EmailRequest request, CancellationToken ct)
     {
+        // Проверка до поиска пользователя: ответ одинаков для всех адресов.
+        if (!email.CanDeliver) throw new EmailUnavailableException();
+
         var user = await userManager.FindByEmailAsync(request.Email.Trim());
         if (user is null || !user.IsActive) return;
 
         var token = await userManager.GeneratePasswordResetTokenAsync(user);
         var link = $"{_options.FrontendBaseUrl.TrimEnd('/')}/reset-password?email={Uri.EscapeDataString(user.Email!)}&token={Uri.EscapeDataString(token)}";
-        await email.SendAsync(user.Email!, "SkillProof: password reset",
-            $"<p>To reset your password open the link: <a href=\"{link}\">{link}</a></p><p>Token: {token}</p>", ct);
+        await email.SendAsync(user.Email!, AuthEmails.ResetSubject, AuthEmails.Reset(link), ct);
     }
 
     public async Task ResetPasswordAsync(ResetPasswordRequest request, CancellationToken ct)
@@ -259,8 +261,7 @@ internal sealed class AuthService(
     {
         var token = await userManager.GenerateEmailConfirmationTokenAsync(user);
         var link = $"{_options.FrontendBaseUrl.TrimEnd('/')}/confirm-email?userId={user.Id}&token={Uri.EscapeDataString(token)}";
-        await email.SendAsync(user.Email!, "SkillProof: confirm your email",
-            $"<p>Welcome to SkillProof! Confirm your email: <a href=\"{link}\">{link}</a></p><p>User id: {user.Id}</p><p>Token: {token}</p>", ct);
+        await email.SendAsync(user.Email!, AuthEmails.ConfirmSubject, AuthEmails.Confirm(link), ct);
     }
 
     private async Task RevokeFamilyAsync(Guid familyId, string reason, CancellationToken ct)

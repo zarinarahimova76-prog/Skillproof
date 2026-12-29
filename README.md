@@ -172,7 +172,7 @@ npm run build
 npm run gen:api    # перегенерировать src/api/schema.d.ts из запущенного API (нужен TypeScript 5.9)
 ```
 
-Адреса в Docker: интерфейс `http://localhost:3000` (`FRONTEND_PORT`), API и Swagger `http://localhost:8081` (`API_PORT`). Всё поднимается командой `docker compose up -d --build`. Если SMTP не настроен, ссылка подтверждения e-mail пишется в лог: `docker compose logs api`.
+Адреса в Docker: интерфейс `http://localhost:3000` (`FRONTEND_PORT`), API и Swagger `http://localhost:8081` (`API_PORT`). Всё поднимается командой `docker compose up -d --build`. Если почта не настроена, ссылка подтверждения e-mail пишется в лог: `docker compose logs api`.
 
 ## Безопасность
 
@@ -195,7 +195,9 @@ npm run gen:api    # перегенерировать src/api/schema.d.ts из �
 | `Database__Initialization` | `Migrate` (по умолчанию в Docker) / `EnsureCreated` / `None` |
 | `Bootstrap__AdminEmail`, `Bootstrap__AdminPassword` | первый администратор, создаётся при старте, если заданы оба |
 | `Auth__RequireConfirmedEmail` | требовать подтверждение e-mail (по умолчанию `true`) |
-| `Smtp__Host` (+ порт, логин, пароль) | если не задан, письма пишутся в лог (`LoggingEmailSender`) |
+| `Brevo__ApiKey`, `Brevo__FromEmail` | отправка писем через Brevo по HTTPS (нужны оба; главнее SMTP) |
+| `Smtp__Host` (+ порт, логин, пароль) | отправка писем через SMTP |
+| `Email__LogBodies` | без почты писать письма в лог. По умолчанию `false`; включено в Development и `docker-compose.yml`. На публичном сервере не включать: в письмах есть ссылки для смены пароля |
 | `FileStorage__RootPath` | каталог загрузок |
 | `Swagger__Enabled` | включить Swagger вне Development |
 | `Cors__AllowedOrigins` | разрешённые источники |
@@ -275,7 +277,7 @@ TEST_POSTGRES_CONNECTION="Host=localhost;Port=5432;Database=postgres;Username=po
 ## Известные ограничения
 
 - Access-токен остаётся действительным до истечения срока (15 минут) даже после смены пароля или logout; refresh-токены при этом отзываются.
-- Без настроенного SMTP письма (подтверждение, сброс пароля) пишутся в лог — для продакшена задайте `Smtp__*`.
+- Без настроенной почты (`Brevo__*` или `Smtp__*`) письма не уходят, а сброс пароля отвечает 503.
 - Файлы хранятся на локальном диске (том Docker); для нескольких инстансов нужно общее хранилище.
 
 ## Хостинг на Railway
@@ -288,11 +290,14 @@ TEST_POSTGRES_CONNECTION="Host=localhost;Port=5432;Database=postgres;Username=po
    ```
    ConnectionStrings__Postgres=Host=${{Postgres.PGHOST}};Port=${{Postgres.PGPORT}};Database=${{Postgres.PGDATABASE}};Username=${{Postgres.PGUSER}};Password=${{Postgres.PGPASSWORD}}
    Auth__RequireConfirmedEmail=false
+   Brevo__ApiKey=<ключ API из Brevo>
+   Brevo__FromEmail=<адрес отправителя, подтверждённый в Brevo>
    Bootstrap__AdminEmail=<почта администратора>
    Bootstrap__AdminPassword=<пароль администратора>
    ```
 
    `Jwt__SigningKey` можно не задавать: контейнер создаст случайный ключ при запуске. Для нескольких реплик задайте общий
-   (`openssl rand -base64 48`). `Auth__RequireConfirmedEmail=false` нужен, пока не настроен SMTP. Чтобы загруженные файлы переживали перезапуск,
+   (`openssl rand -base64 48`). `Auth__RequireConfirmedEmail=false` нужен, пока не настроена почта. SMTP на бесплатном тарифе
+   Railway закрыт, поэтому письма идут через API Brevo. Чтобы загруженные файлы переживали перезапуск,
    подключите volume на `/app/uploads` и добавьте `RAILWAY_RUN_UID=0`.
 3. **Планировщик дома** — этот же репозиторий, Root Directory `sites/domplanner`.

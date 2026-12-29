@@ -71,6 +71,8 @@ public interface ITokenService
 
 public interface IEmailSender
 {
+    /// <summary>false — почта не настроена и письмо до получателя не дойдёт.</summary>
+    bool CanDeliver { get; }
     Task SendAsync(string to, string subject, string htmlBody, CancellationToken ct = default);
 }
 

@@ -33,6 +33,10 @@ services:
       Swagger__Enabled: "true"
       Auth__FrontendBaseUrl: ${FRONTEND_URL:-http://localhost:3000}
       Cors__AllowedOrigins__0: ${FRONTEND_URL:-http://localhost:3000}
+      # Локально почта не нужна: письма со ссылками пишутся в журнал. На публичном сервере поставьте false.
+      Email__LogBodies: ${EMAIL_LOG_BODIES:-true}
+      Brevo__ApiKey: ${BREVO_API_KEY:-}
+      Brevo__FromEmail: ${BREVO_FROM_EMAIL:-}
       Anthropic__ApiKey: ${ANTHROPIC_API_KEY:-}
       Anthropic__Model: ${ANTHROPIC_MODEL:-claude-sonnet-5-5}
       Bootstrap__AdminEmail: ${BOOTSTRAP_ADMIN_EMAIL:-}

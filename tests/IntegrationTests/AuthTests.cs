@@ -39,9 +39,8 @@ public class AuthTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var problem = await denied.Problem(HttpStatusCode.Unauthorized);
         Assert.Equal("unauthorized", problem.GetProperty("code").GetString());
 
-        var mail = factory.Emails.Last(email, "confirm");
-        var userId = Guid.Parse(Regex.Match(mail.Body, "User id: ([0-9a-f-]{36})").Groups[1].Value);
-        var token = Regex.Match(mail.Body, "Token: ([^<]+)</p>").Groups[1].Value;
+        var userId = Guid.Parse(factory.Emails.LinkValue(email, "подтвердите", "userId"));
+        var token = factory.Emails.LinkValue(email, "подтвердите", "token");
 
         // Неверный токен отклоняется, верный — принимается.
         await (await anon.PostJson("auth/confirm-email", new ConfirmEmailRequest(userId, "bad-token"))).Problem(HttpStatusCode.UnprocessableEntity);
@@ -172,7 +171,7 @@ public class AuthTests(ApiFactory factory) : IClassFixture<ApiFactory>
         // Для несуществующего адреса ответ тот же (нет перечисления аккаунтов).
         await (await anon.PostJson("auth/forgot-password", new EmailRequest("ghost@test.com"))).Expect(HttpStatusCode.Accepted);
 
-        var token = Regex.Match(factory.Emails.Last(user.Email, "reset").Body, "Token: ([^<]+)</p>").Groups[1].Value;
+        var token = factory.Emails.LinkValue(user.Email, "сброс", "token");
         const string newPassword = "Brand-New-Passw0rd";
         await (await anon.PostJson("auth/reset-password", new ResetPasswordRequest(user.Email, token, newPassword))).Expect(HttpStatusCode.NoContent);
 
@@ -181,6 +180,23 @@ public class AuthTests(ApiFactory factory) : IClassFixture<ApiFactory>
         await (await anon.PostJson("auth/refresh", new RefreshRequest(user.Tokens.RefreshToken))).Expect(HttpStatusCode.Unauthorized);
         // Токен одноразовый.
         await (await anon.PostJson("auth/reset-password", new ResetPasswordRequest(user.Email, token, "Another-Passw0rd"))).Expect(HttpStatusCode.UnprocessableEntity);
+    }
+
+    [Fact]
+    public async Task ForgotPasswordReportsWhenEmailIsNotConfigured()
+    {
+        var user = await _s.RegisterCandidateAsync();
+        factory.Emails.CanDeliver = false;
+        try
+        {
+            // Ответ одинаков для существующего и чужого адреса.
+            foreach (var address in new[] { user.Email, "ghost@test.com" })
+            {
+                var problem = await (await _s.Anonymous().PostJson("auth/forgot-password", new EmailRequest(address))).Problem(HttpStatusCode.ServiceUnavailable);
+                Assert.Equal("email_unavailable", problem.GetProperty("code").GetString());
+            }
+        }
+        finally { factory.Emails.CanDeliver = true; }
     }
 
     [Fact]

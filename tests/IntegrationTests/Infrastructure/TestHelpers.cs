@@ -87,9 +87,8 @@ public sealed class Scenario(ApiFactory factory)
         var reg = await anon.PostJson($"auth/register/{kind}", new RegisterRequest(email, Password, "Test", kind[..1].ToUpper() + kind[1..]));
         await reg.Expect<RegisterResponse>(HttpStatusCode.Created);
 
-        var mail = factory.Emails.Last(email, "confirm");
-        var userId = Guid.Parse(Regex.Match(mail.Body, "User id: ([0-9a-f-]{36})").Groups[1].Value);
-        var token = Regex.Match(mail.Body, "Token: ([^<]+)</p>").Groups[1].Value;
+        var userId = Guid.Parse(factory.Emails.LinkValue(email, "подтвердите", "userId"));
+        var token = factory.Emails.LinkValue(email, "подтвердите", "token");
         await (await anon.PostJson("auth/confirm-email", new ConfirmEmailRequest(userId, token))).Expect(HttpStatusCode.NoContent);
 
         return await LoginAsync(email, Password);

@@ -22,6 +22,8 @@ public sealed class CapturingEmailSender : IEmailSender
     public sealed record Mail(string To, string Subject, string Body);
     private readonly ConcurrentQueue<Mail> _mails = new();
 
+    public bool CanDeliver { get; set; } = true;
+
     public Task SendAsync(string to, string subject, string htmlBody, CancellationToken ct = default)
     {
         _mails.Enqueue(new Mail(to, subject, htmlBody));
@@ -30,6 +32,14 @@ public sealed class CapturingEmailSender : IEmailSender
 
     public Mail Last(string to, string subjectPart) =>
         _mails.Reverse().First(m => m.To.Equals(to, StringComparison.OrdinalIgnoreCase) && m.Subject.Contains(subjectPart));
+
+    /// <summary>Параметр ссылки из письма: проверяется то, что реально получит человек.</summary>
+    public string LinkValue(string to, string subjectPart, string name)
+    {
+        var href = System.Net.WebUtility.HtmlDecode(
+            System.Text.RegularExpressions.Regex.Match(Last(to, subjectPart).Body, "href=\"([^\"]+)\"").Groups[1].Value);
+        return Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(new Uri(href).Query)[name].Single()!;
+    }
 
     public int Count(string to) => _mails.Count(m => m.To.Equals(to, StringComparison.OrdinalIgnoreCase));
 }
