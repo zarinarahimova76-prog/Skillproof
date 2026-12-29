@@ -21,7 +21,7 @@ public class StarterCatalogTests(StarterCatalogFactory factory) : IClassFixture<
     {
         var candidate = await new Scenario(factory).RegisterCandidateAsync();
         var page = await candidate.Client.GetFromJsonAsync<JsonElement>("/api/v1/tasks?pageSize=50");
-        Assert.Equal(12, page.GetProperty("totalCount").GetInt32());
+        Assert.Equal(39, page.GetProperty("totalCount").GetInt32());
 
         using (var scope = factory.Services.CreateScope())
         {
@@ -34,6 +34,6 @@ public class StarterCatalogTests(StarterCatalogFactory factory) : IClassFixture<
         await factory.Services.InitializeDatabaseAsync();
 
         page = await candidate.Client.GetFromJsonAsync<JsonElement>("/api/v1/tasks?pageSize=50");
-        Assert.Equal(11, page.GetProperty("totalCount").GetInt32());
+        Assert.Equal(38, page.GetProperty("totalCount").GetInt32());
     }
 }

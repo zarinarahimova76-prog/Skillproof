@@ -198,7 +198,7 @@ function AiTipsCard() {
         <Button variant="ai" busy={a.busy} disabled={!enabled} title={enabled ? undefined : "AI не настроен на сервере"}
           onClick={async () => setTips((await a.run(() => unwrap(client.POST("/api/v1/ai/profile/tips")))) ?? null)}>Получить советы</Button>
       </div>
-      {!enabled && <p className="mt-2 text-xs text-muted">AI-функции отключены: на сервере не задан ключ ANTHROPIC_API_KEY.</p>}
+      {!enabled && <p className="mt-2 text-xs text-muted">AI-функции отключены: на сервере не задан ключ ИИ.</p>}
       {a.error && <div className="mt-3"><Alert>{a.error}</Alert></div>}
       {tips && (
         <div className="mt-4 space-y-3">

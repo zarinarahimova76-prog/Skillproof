@@ -144,7 +144,7 @@ export function AssessmentPage() {
                   <h2 className="text-lg">Оценка по критериям</h2>
                   {editable && <Button variant="ai" busy={ai.busy} disabled={!enabled} onClick={suggest} title={enabled ? "Заполнить форму черновиком от AI" : "AI не настроен на сервере"}>AI-черновик оценки</Button>}
                 </div>
-                {!enabled && editable && <p className="mb-3 text-xs text-muted">AI-функции отключены: на сервере не задан ключ ANTHROPIC_API_KEY.</p>}
+                {!enabled && editable && <p className="mb-3 text-xs text-muted">AI-функции отключены: на сервере не задан ключ ИИ.</p>}
                 {ai.error && <div className="mb-3"><Alert>{ai.error}</Alert></div>}
                 {aiInfo && <div className="mb-3"><AiNote>{aiInfo} Проверьте и при необходимости исправьте баллы перед сохранением.</AiNote></div>}
                 {a.error && <div className="mb-3"><Alert>{a.error}</Alert></div>}
@@ -231,7 +231,7 @@ export function TaskEditorPage() {
       <Card className="border-accent/40 bg-accent-soft/40">
         <SectionTitle>Сгенерировать задание с помощью AI</SectionTitle>
         <p className="-mt-2 mb-4 text-sm text-muted">AI создаст черновик с критериями оценки. Вы сможете проверить его и опубликовать.</p>
-        {!enabled && <p className="mb-3 text-xs text-muted">AI-функции отключены: на сервере не задан ключ ANTHROPIC_API_KEY.</p>}
+        {!enabled && <p className="mb-3 text-xs text-muted">AI-функции отключены: на сервере не задан ключ ИИ.</p>}
         {gen.error && <div className="mb-3"><Alert>{gen.error}</Alert></div>}
         <div className="grid gap-3 sm:grid-cols-3">
           <Field label="Навык"><Select value={aiSkill} onChange={setAiSkill} placeholder="Выберите" options={skillOptions} /></Field>

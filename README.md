@@ -211,7 +211,7 @@ npm run gen:api    # перегенерировать src/api/schema.d.ts из �
 | `RateLimiting__AuthPerMinute`, `GlobalPerMinute`, `UploadPerMinute`, `AiPerMinute` | лимиты |
 | `Groq__ApiKey` | бесплатный AI (Groq); главнее ключа Claude |
 | `Anthropic__ApiKey`, `Anthropic__Model` | Claude API для AI-функций (без обоих ключей AI выключен) |
-| `Bootstrap__StarterTasks` | один раз добавить стартовый каталог из 12 заданий (по умолчанию `true`) |
+| `Bootstrap__StarterTasks` | один раз добавить стартовый каталог из 39 заданий: лёгкое, среднее и сложное для каждого навыка (по умолчанию `true`) |
 
 Роли (Admin, Candidate, Employer, Evaluator) создаются инициализатором автоматически. При первом запуске один раз добавляется стартовый каталог заданий (`StarterCatalog.cs`) от имени «Команда SkillProof»: у этой записи нет пароля, войти под ней нельзя. Других сид-данных нет.
 

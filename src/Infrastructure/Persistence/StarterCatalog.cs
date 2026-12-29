@@ -7,13 +7,16 @@ using SkillProof.Domain.Enums;
 namespace SkillProof.Infrastructure.Persistence;
 
 /// <summary>
-/// Стартовый каталог заданий для нового сайта. Добавляется один раз: отметка хранится в журнале аудита,
+/// Стартовый каталог заданий для нового сайта. Каждая партия добавляется один раз: отметка хранится в журнале аудита,
 /// поэтому правки и архивирование заданий администратором при перезапуске не отменяются.
 /// Все задания решаются текстом: эксперт и ИИ видят решение целиком.
 /// </summary>
-internal static class StarterCatalog
+internal static partial class StarterCatalog
 {
-    internal const string AuditAction = "catalog.starter_tasks_added";
+    /// <summary>Партии с отметками в журнале. Новые задания добавляйте новой партией: старые отметки не меняются.</summary>
+    internal static IEnumerable<(string Action, Item[] Items)> Batches =>
+        [("catalog.starter_tasks_added", Items), ("catalog.starter_tasks_added.levels", LevelItems)];
+
     internal const string AuthorEmail = "tasks@skillproof.local";
 
     internal sealed record Criterion(string Name, int Max, string Skill, string Description);
@@ -21,7 +24,14 @@ internal static class StarterCatalog
 
     internal static async Task AddAsync(AppDbContext db, UserManager<ApplicationUser> users, ILogger logger, CancellationToken ct)
     {
-        if (await db.AuditLogs.AnyAsync(a => a.Action == AuditAction, ct)) return;
+        foreach (var (action, items) in Batches)
+            if (!await db.AuditLogs.AnyAsync(a => a.Action == action, ct))
+                await AddBatchAsync(db, users, logger, action, items, ct);
+    }
+
+    private static async Task AddBatchAsync(
+        AppDbContext db, UserManager<ApplicationUser> users, ILogger logger, string action, Item[] items, CancellationToken ct)
+    {
 
         // У автора нет пароля и ролей: войти под этой записью нельзя.
         var author = await users.FindByEmailAsync(AuthorEmail);
@@ -62,7 +72,7 @@ internal static class StarterCatalog
 
         var now = DateTime.UtcNow;
         var added = 0;
-        foreach (var item in Items.Where(i => !titles.Any(t => Same(t, i.Title))))
+        foreach (var item in items.Where(i => !titles.Any(t => Same(t, i.Title))))
         {
             var profession = ProfessionOf(item.Profession);
             var task = new PracticalTask
@@ -86,7 +96,7 @@ internal static class StarterCatalog
             added++;
         }
 
-        db.AuditLogs.Add(new AuditLog { Action = AuditAction, EntityType = nameof(PracticalTask), Details = $"Tasks: {added}", CreatedAt = now });
+        db.AuditLogs.Add(new AuditLog { Action = action, EntityType = nameof(PracticalTask), Details = $"Tasks: {added}", CreatedAt = now });
         await db.SaveChangesAsync(ct);
         logger.LogInformation("Starter catalog: {Count} tasks added.", added);
     }
@@ -95,6 +105,7 @@ internal static class StarterCatalog
 
     internal static readonly Dictionary<string, string> SkillCategories = new()
     {
+        ["C#"] = "Программирование", [".NET"] = "Программирование",
         ["Python"] = "Программирование", ["JavaScript"] = "Программирование", ["React"] = "Программирование",
         ["HTML и CSS"] = "Программирование", ["REST API"] = "Программирование", ["SQL"] = "Данные", ["Анализ данных"] = "Данные",
         ["Тестирование ПО"] = "Качество", ["UX-дизайн"] = "Дизайн", ["Копирайтинг"] = "Тексты и общение",
