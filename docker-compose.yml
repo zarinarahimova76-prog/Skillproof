@@ -38,6 +38,7 @@ services:
       Email__LogBodies: ${EMAIL_LOG_BODIES:-true}
       Brevo__ApiKey: ${BREVO_API_KEY:-}
       Brevo__FromEmail: ${BREVO_FROM_EMAIL:-}
+      Groq__ApiKey: ${GROQ_API_KEY:-}
       Anthropic__ApiKey: ${ANTHROPIC_API_KEY:-}
       Anthropic__Model: ${ANTHROPIC_MODEL:-claude-sonnet-5-5}
       Bootstrap__AdminEmail: ${BOOTSTRAP_ADMIN_EMAIL:-}

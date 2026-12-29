@@ -31,13 +31,16 @@ public static class DatabaseInitializer
                 break;
         }
 
-        // Единственные данные, которые сеются: системные роли.
+        // Системные роли. Кроме них сеется только стартовый каталог заданий (StarterCatalog).
         var roleManager = sp.GetRequiredService<RoleManager<ApplicationRole>>();
         foreach (var role in Roles.All)
             if (!await roleManager.RoleExistsAsync(role))
                 await roleManager.CreateAsync(new ApplicationRole(role));
 
         await BootstrapAdminAsync(sp, logger);
+
+        if (sp.GetRequiredService<IOptions<BootstrapOptions>>().Value.StarterTasks)
+            await StarterCatalog.AddAsync(db, sp.GetRequiredService<UserManager<ApplicationUser>>(), logger, ct);
     }
 
     private static async Task BootstrapAdminAsync(IServiceProvider sp, ILogger logger)

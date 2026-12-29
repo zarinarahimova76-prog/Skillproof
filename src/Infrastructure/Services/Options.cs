@@ -61,6 +61,8 @@ public sealed class BootstrapOptions
     public const string Section = "Bootstrap";
     public string? AdminEmail { get; set; }
     public string? AdminPassword { get; set; }
+    /// <summary>Один раз добавить стартовый каталог заданий, навыков и профессий.</summary>
+    public bool StarterTasks { get; set; } = true;
 }
 
 /// <summary>Claude API (Anthropic). Ключ задаётся только через конфигурацию окружения (Anthropic__ApiKey).</summary>
@@ -74,4 +76,21 @@ public sealed class AnthropicOptions
     public string BaseUrl { get; set; } = "https://api.anthropic.com/";
     public int TimeoutSeconds { get; set; } = 120;
     public int MaxRetries { get; set; } = 1;
+}
+
+/// <summary>Groq: бесплатный тариф, открытые модели. Если ключ задан, используется вместо Claude (Groq__ApiKey).</summary>
+public sealed class GroqOptions
+{
+    public const string Section = "Groq";
+    public string? ApiKey { get; set; }
+    public string Model { get; set; } = "openai/gpt-oss-120b";
+    /// <summary>Глубина размышлений (low/medium/high). Пусто — значение модели по умолчанию.</summary>
+    public string? Effort { get; set; } = "low";
+    public string BaseUrl { get; set; } = "https://api.groq.com/";
+    public int TimeoutSeconds { get; set; } = 60;
+    public int MaxRetries { get; set; } = 1;
+    /// <summary>Вместе с ответом запрос должен уложиться в лимит тарифа (8000 токенов в минуту на бесплатном).</summary>
+    public int MaxInputChars { get; set; } = 10_000;
+    public int MaxOutputTokens { get; set; } = 3500;
+    public bool IsConfigured => !string.IsNullOrWhiteSpace(ApiKey);
 }

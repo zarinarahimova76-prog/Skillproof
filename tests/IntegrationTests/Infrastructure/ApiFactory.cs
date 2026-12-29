@@ -119,6 +119,7 @@ public class ApiFactory : WebApplicationFactory<Program>
             ["Swagger:Enabled"] = "true",
             ["Bootstrap:AdminEmail"] = AdminEmail,
             ["Bootstrap:AdminPassword"] = AdminPassword,
+            ["Bootstrap:StarterTasks"] = "false",
             ["Serilog:MinimumLevel:Default"] = "Warning"
         };
         foreach (var (k, v) in Settings()) settings[k] = v;

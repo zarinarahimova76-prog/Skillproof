@@ -133,3 +133,81 @@ public class AnthropicAiServiceTests
         await Assert.ThrowsAsync<AiFailedException>(() =>
             Create(new StubHandler(_ => Json(HttpStatusCode.OK, """{"content":[]}"""))).CompleteAsync(Prompt, default));
 }
+
+public class GroqAiServiceTests
+{
+    private sealed class StubHandler(params HttpResponseMessage[] responses) : HttpMessageHandler
+    {
+        public List<(HttpRequestMessage Request, string Body)> Calls { get; } = [];
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            Calls.Add((request, await request.Content!.ReadAsStringAsync(ct)));
+            return responses[Math.Min(Calls.Count, responses.Length) - 1];
+        }
+    }
+
+    private static HttpResponseMessage Json(HttpStatusCode code, string body) =>
+        new(code) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+
+    private static HttpResponseMessage Answer(string finish = "stop") =>
+        Json(HttpStatusCode.OK, "{\"choices\":[{\"message\":{\"content\":\"{}\"},\"finish_reason\":\"" + finish + "\"}]}");
+
+    private static GroqAiService Create(StubHandler handler, string? key = "test-key") =>
+        new(new HttpClient(handler) { BaseAddress = new Uri("https://api.test/") },
+            Options.Create(new GroqOptions { ApiKey = key, MaxInputChars = 50 }), NullLogger<GroqAiService>.Instance);
+
+    private static readonly AiPrompt Prompt = new("test", "system text", "user text", 100);
+
+    [Fact]
+    public async Task SendsExpectedRequestAndReturnsText()
+    {
+        var handler = new StubHandler(Answer());
+        Assert.Equal("{}", await Create(handler).CompleteAsync(Prompt, default));
+        var (request, body) = Assert.Single(handler.Calls);
+        Assert.Equal("https://api.test/openai/v1/chat/completions", request.RequestUri!.ToString());
+        Assert.Equal("Bearer test-key", request.Headers.Authorization!.ToString());
+        var json = JsonDocument.Parse(body).RootElement;
+        Assert.Equal("openai/gpt-oss-120b", json.GetProperty("model").GetString());
+        Assert.Equal("json_object", json.GetProperty("response_format").GetProperty("type").GetString());
+        Assert.Equal("system text", json.GetProperty("messages")[0].GetProperty("content").GetString());
+        Assert.Equal("user text", json.GetProperty("messages")[1].GetProperty("content").GetString());
+    }
+
+    [Fact]
+    public async Task TooLongInputIsExplainedWithoutCallingTheProvider()
+    {
+        var handler = new StubHandler(Answer());
+        await Assert.ThrowsAsync<BusinessRuleException>(() => Create(handler).CompleteAsync(Prompt with { User = new string('a', 51) }, default));
+        Assert.Empty(handler.Calls);
+    }
+
+    [Fact]
+    public async Task RetriesWhenTheModelProducedInvalidJson()
+    {
+        var handler = new StubHandler(Json(HttpStatusCode.BadRequest, "{\"error\":{\"code\":\"json_validate_failed\"}}"), Answer());
+        Assert.Equal("{}", await Create(handler).CompleteAsync(Prompt, default));
+        Assert.Equal(2, handler.Calls.Count);
+    }
+
+    [Fact]
+    public async Task DailyLimitDoesNotKeepTheUserWaiting()
+    {
+        var limited = Json((HttpStatusCode)429, "{}");
+        limited.Headers.RetryAfter = new(TimeSpan.FromHours(1));
+        var handler = new StubHandler(limited);
+        await Assert.ThrowsAsync<AiFailedException>(() => Create(handler).CompleteAsync(Prompt, default));
+        Assert.Single(handler.Calls);
+    }
+
+    [Fact]
+    public async Task CutOffAnswerBecomesAiFailed() =>
+        await Assert.ThrowsAsync<AiFailedException>(() => Create(new StubHandler(Answer("length"))).CompleteAsync(Prompt, default));
+
+    [Fact]
+    public async Task MissingOrRejectedKeyBecomesUnavailable()
+    {
+        Assert.False(Create(new StubHandler(Answer()), " ").IsConfigured);
+        await Assert.ThrowsAsync<AiUnavailableException>(() => Create(new StubHandler(Answer()), " ").CompleteAsync(Prompt, default));
+        await Assert.ThrowsAsync<AiUnavailableException>(() => Create(new StubHandler(Json(HttpStatusCode.Unauthorized, "{}"))).CompleteAsync(Prompt, default));
+    }
+}

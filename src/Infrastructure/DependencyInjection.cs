@@ -50,13 +50,19 @@ public static class DependencyInjection
         services.Configure<BootstrapOptions>(config.GetSection(BootstrapOptions.Section));
         services.Configure<AuthOptions>(config.GetSection(AuthOptions.Section));
 
+        // Ключ Groq (бесплатный тариф) главнее ключа Claude.
         services.AddOptions<AnthropicOptions>().Bind(config.GetSection(AnthropicOptions.Section));
+        services.AddOptions<GroqOptions>().Bind(config.GetSection(GroqOptions.Section));
         var anthropic = config.GetSection(AnthropicOptions.Section).Get<AnthropicOptions>() ?? new AnthropicOptions();
-        services.AddHttpClient<IAiService, AnthropicAiService>(c =>
+        var groq = config.GetSection(GroqOptions.Section).Get<GroqOptions>() ?? new GroqOptions();
+        if (groq.IsConfigured) services.AddHttpClient<IAiService, GroqAiService>(c => Configure(c, groq.BaseUrl, groq.TimeoutSeconds));
+        else services.AddHttpClient<IAiService, AnthropicAiService>(c => Configure(c, anthropic.BaseUrl, anthropic.TimeoutSeconds));
+
+        static void Configure(HttpClient c, string baseUrl, int timeoutSeconds)
         {
-            c.BaseAddress = new Uri(anthropic.BaseUrl.TrimEnd('/') + "/");
-            c.Timeout = TimeSpan.FromSeconds(Math.Clamp(anthropic.TimeoutSeconds, 5, 300));
-        });
+            c.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/");
+            c.Timeout = TimeSpan.FromSeconds(Math.Clamp(timeoutSeconds, 5, 300));
+        }
 
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUser, CurrentUser>();
