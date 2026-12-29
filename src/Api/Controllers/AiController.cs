@@ -27,6 +27,11 @@ public sealed class AiController(IAiAssistantService ai) : ApiControllerBase
     public async Task<ActionResult<AiAssessmentDraftDto>> SuggestAssessment(Guid assessmentId, CancellationToken ct) =>
         await ai.SuggestAssessmentAsync(assessmentId, ct);
 
+    /// <summary>Предварительная проверка своего решения до оценки эксперта (Candidate). Ничего не сохраняет.</summary>
+    [HttpPost("submissions/{submissionId:guid}/check"), Authorize(Roles = Roles.Candidate)]
+    public async Task<ActionResult<AiSolutionCheckDto>> CheckSubmission(Guid submissionId, CancellationToken ct) =>
+        await ai.CheckSubmissionAsync(submissionId, ct);
+
     /// <summary>Ранжирование кандидатов для вакансии по подтверждённым навыкам (Employer/Admin).</summary>
     [HttpPost("vacancies/{vacancyId:guid}/match-candidates"), Authorize(Roles = Roles.EmployerOrAdmin)]
     public async Task<ActionResult<AiCandidateMatchResultDto>> MatchCandidates(Guid vacancyId, CancellationToken ct) =>

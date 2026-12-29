@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { client, downloadFile, unwrap, uploadFile, type Schemas } from "../api/client";
+import { useAiEnabled } from "../components/AiStatus";
 import { Icon } from "../components/Icon";
-import { Alert, Badge, Button, Card, Confirm, Empty, Field, Input, LevelMeter, Loader, LinkButton, PageHeader, Pager, ScoreBar, Seal, SectionTitle, Select, Textarea, cx } from "../components/ui";
+import { AiNote, Alert, Badge, Button, Card, Confirm, Empty, Field, Input, LevelMeter, Loader, LinkButton, PageHeader, Pager, ScoreBar, Seal, SectionTitle, Select, Textarea, cx } from "../components/ui";
 import { SealCelebration } from "../lib/fx";
 import { useAction, useLoad } from "../lib/hooks";
 import { assessmentStatusLabel, assignmentStatusLabel, fmtDate, fmtDateTime, options, skillLevelLabel, submissionStatusLabel } from "../lib/labels";
@@ -71,7 +72,47 @@ export function MyAssignmentsPage() {
   );
 }
 
-function SubmissionEditor({ s, onChanged }: { s: Schemas["Submissions.SubmissionDto"]; onChanged: () => void }) {
+/** Предварительная проверка решения ИИ: до отправки эксперту и пока решение ждёт проверки. */
+function AiCheck({ submissionId, disabled, before }: { submissionId: string; disabled?: boolean; before?: () => Promise<unknown> }) {
+  const a = useAction();
+  const [r, setR] = useState<Schemas["Ai.AiSolutionCheckDto"]>();
+  const check = async () => {
+    const d = await a.run(async () => {
+      await before?.();
+      return unwrap(client.POST("/api/v1/ai/submissions/{submissionId}/check", { params: { path: { submissionId } } }));
+    });
+    if (d) setR(d);
+  };
+  return (
+    <section aria-label="Проверка ИИ" className="mt-6 border-t border-line pt-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0"><h4 className="font-medium">Проверка ИИ</h4><p className="text-sm text-muted">Покажет слабые места до оценки эксперта. На итоговый балл не влияет.</p></div>
+        <Button variant="ai" busy={a.busy} disabled={disabled} onClick={check}>{r ? "Проверить ещё раз" : "Проверить с ИИ"}</Button>
+      </div>
+      <div aria-live="polite">
+        {a.busy && <p className="mt-3 text-sm text-muted">ИИ читает решение. Это может занять до минуты.</p>}
+        {a.error && <div className="mt-3"><Alert>{a.error}</Alert></div>}
+        {r && !a.busy && (
+          <div className="mt-4 space-y-3 text-sm">
+            <ScoreBar value={r.percent} />
+            {r.comment && <p className="whitespace-pre-wrap rounded-md bg-sunken p-3">{r.comment}</p>}
+            <ul className="divide-y divide-line">
+              {r.scores.map((s) => (
+                <li key={s.criterionId} className="flex items-start justify-between gap-4 py-2.5">
+                  <div className="min-w-0"><div className="font-medium">{s.name}</div>{s.comment && <div className="text-muted">{s.comment}</div>}</div>
+                  <span className="num shrink-0 text-base font-semibold">{s.score}<span className="text-xs font-normal text-muted"> / {s.maxScore}</span></span>
+                </li>
+              ))}
+            </ul>
+            <AiNote>{r.notice}</AiNote>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function SubmissionEditor({ s, aiEnabled, onChanged }: { s: Schemas["Submissions.SubmissionDto"]; aiEnabled: boolean; onChanged: () => void }) {
   const a = useAction();
   const editable = s.status === "Draft";
   const [content, setContent] = useState(s.content ?? "");
@@ -142,6 +183,9 @@ function SubmissionEditor({ s, onChanged }: { s: Schemas["Submissions.Submission
         )}
       </div>
 
+      {aiEnabled && ["Draft", "Submitted", "UnderReview"].includes(s.status) &&
+        <AiCheck submissionId={s.id} before={editable ? persist : undefined} disabled={!content.trim() && s.attachments.length === 0} />}
+
       {editable && (
         <div className="mt-6 flex flex-wrap gap-2 border-t border-line pt-5">
           <Button variant="secondary" onClick={save} busy={a.busy}>Сохранить черновик</Button>
@@ -158,6 +202,7 @@ export function AssignmentPage() {
   const asg = useLoad(() => unwrap(client.GET("/api/v1/assignments/{id}", { params: { path: { id } } })), [id]);
   const subs = useLoad(() => unwrap(client.GET("/api/v1/assignments/{id}/submissions", { params: { path: { id } } })), [id]);
   const a = useAction();
+  const aiEnabled = useAiEnabled();
   const [confirm, setConfirm] = useState(false);
   const reloadAll = () => { asg.reload(); subs.reload(); };
   const as = asg.data;
@@ -197,7 +242,7 @@ export function AssignmentPage() {
         )}
       </Loader>
       <Loader loading={subs.loading} error={subs.error} onRetry={subs.reload}>
-        <div className="space-y-5">{[...list].sort((x, y) => y.version - x.version).map((s) => <SubmissionEditor key={s.id} s={s} onChanged={reloadAll} />)}</div>
+        <div className="space-y-5">{[...list].sort((x, y) => y.version - x.version).map((s) => <SubmissionEditor key={s.id} s={s} aiEnabled={aiEnabled} onChanged={reloadAll} />)}</div>
       </Loader>
     </div>
   );

@@ -12,6 +12,7 @@ namespace SkillProof.Infrastructure.Services;
 /// <summary>Клиент Claude API (Messages). В логи попадают только имя функции, длительность, статус и расход токенов — без содержимого.</summary>
 internal sealed class AnthropicAiService(HttpClient http, IOptions<AnthropicOptions> options, ILogger<AnthropicAiService> logger) : IAiService
 {
+    private const int ThinkingReserve = 12_000;
     private readonly AnthropicOptions _o = options.Value;
 
     public bool IsConfigured => !string.IsNullOrWhiteSpace(_o.ApiKey);
@@ -20,7 +21,9 @@ internal sealed class AnthropicAiService(HttpClient http, IOptions<AnthropicOpti
     {
         if (!IsConfigured) throw new AiUnavailableException();
 
-        var body = new MessagesRequest(_o.Model, prompt.MaxTokens, prompt.System, [new Message("user", prompt.User)]);
+        // max_tokens включает и размышления модели: без запаса ответ обрывается на середине JSON.
+        var effort = string.IsNullOrWhiteSpace(_o.Effort) ? null : new OutputConfig(_o.Effort);
+        var body = new MessagesRequest(_o.Model, prompt.MaxTokens + ThinkingReserve, prompt.System, [new Message("user", prompt.User)], effort);
         var started = DateTime.UtcNow;
 
         for (var attempt = 0; ; attempt++)
@@ -39,6 +42,11 @@ internal sealed class AnthropicAiService(HttpClient http, IOptions<AnthropicOpti
                     var text = string.Concat(result.Content?.Where(c => c.Type == "text").Select(c => c.Text) ?? []);
                     logger.LogInformation("AI {Feature} ok in {Ms} ms, tokens in/out: {In}/{Out}", prompt.Feature,
                         (int)(DateTime.UtcNow - started).TotalMilliseconds, result.Usage?.InputTokens, result.Usage?.OutputTokens);
+                    if (result.StopReason is "refusal" or "max_tokens")
+                    {
+                        logger.LogWarning("AI {Feature} stopped: {Reason}", prompt.Feature, result.StopReason);
+                        throw new AiFailedException("The AI provider could not finish the answer.");
+                    }
                     if (string.IsNullOrWhiteSpace(text)) throw new AiFailedException("The AI provider returned an empty response.");
                     return text;
                 }
@@ -75,10 +83,13 @@ internal sealed class AnthropicAiService(HttpClient http, IOptions<AnthropicOpti
         [property: JsonPropertyName("model")] string Model,
         [property: JsonPropertyName("max_tokens")] int MaxTokens,
         [property: JsonPropertyName("system")] string System,
-        [property: JsonPropertyName("messages")] Message[] Messages);
+        [property: JsonPropertyName("messages")] Message[] Messages,
+        [property: JsonPropertyName("output_config"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] OutputConfig? OutputConfig);
+    private sealed record OutputConfig([property: JsonPropertyName("effort")] string Effort);
 
     private sealed record MessagesResponse(
         [property: JsonPropertyName("content")] ContentBlock[]? Content,
+        [property: JsonPropertyName("stop_reason")] string? StopReason,
         [property: JsonPropertyName("usage")] UsageInfo? Usage);
     private sealed record ContentBlock(
         [property: JsonPropertyName("type")] string Type,

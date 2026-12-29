@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using SkillProof.Application.Abstractions;
@@ -19,12 +20,15 @@ namespace SkillProof.Application.Features.Ai;
 ///    (кроме черновика задания, который создаётся в статусе Draft);
 /// 3) пользовательский текст в промптах передаётся как данные, инструкции внутри него игнорируются.
 /// </summary>
-internal sealed class AiAssistantService(
+internal sealed partial class AiAssistantService(
     IAiService ai, IAppDbContext db, ICurrentUser currentUser, ICurrentProfiles profiles,
-    IPracticalTaskService tasks, IValidator<PracticalTaskRequest> taskValidator) : IAiAssistantService
+    IPracticalTaskService tasks, IValidator<PracticalTaskRequest> taskValidator, IFileStorage storage) : IAiAssistantService
 {
     public const string Notice = "Подсказка создана AI и может содержать ошибки. Окончательное решение принимает человек.";
-    private const int MaxSubmissionChars = 12_000;
+    public const string CheckNotice = "Это предварительная проверка ИИ, она может ошибаться. Навык подтверждает только эксперт.";
+    private const int MaxSubmissionChars = 50_000; // столько же, сколько принимает форма решения
+    private const int MaxFileChars = 20_000;
+    private const int MaxFiles = 3;
     private const int MaxCandidates = 20;
 
     private const string Guard =
@@ -52,8 +56,42 @@ internal sealed class AiAssistantService(
         if (a.Status == AssessmentStatus.Completed) throw new BusinessRuleException("Assessment is already completed.");
         EnsureEnabled();
 
-        var task = a.Submission.Assignment.Task;
+        var (comment, scores) = await ScoreAsync("assessment-draft", a.Submission,
+            "Ты помощник эксперта-оценщика практических заданий. Предложи черновик оценки по критериям. ", ct);
+        return new AiAssessmentDraftDto(a.Id, comment, scores, Notice);
+    }
+
+    // ---------- 1а. Предварительная проверка для кандидата ----------
+
+    public async Task<AiSolutionCheckDto> CheckSubmissionAsync(Guid submissionId, CancellationToken ct)
+    {
+        var profileId = await profiles.GetCandidateIdAsync(ct);
+        var s = await db.Submissions.AsNoTracking()
+                    .Include(x => x.Attachments)
+                    .Include(x => x.Assignment).ThenInclude(x => x.Task)
+                    .FirstOrDefaultAsync(x => x.Id == submissionId, ct)
+                ?? throw new NotFoundException("Submission", submissionId);
+        if (s.Assignment.CandidateProfileId != profileId) throw new ForbiddenException();
+        if (s.Status is SubmissionStatus.Assessed or SubmissionStatus.RevisionRequested)
+            throw new BusinessRuleException("Эксперт уже проверил это решение.");
+        EnsureEnabled();
+
+        var (comment, scores) = await ScoreAsync("solution-check", s,
+            "Ты проверяешь решение кандидата до того, как его оценит эксперт. Обращайся к кандидату на «вы». " +
+            "По каждому критерию объясни, чего не хватает и что улучшить, но не пиши готовое решение за кандидата. ", ct);
+        var max = scores.Sum(x => x.MaxScore);
+        var percent = max == 0 ? 0 : Math.Round(scores.Sum(x => x.Score) / max * 100, 1);
+        return new AiSolutionCheckDto(s.Id, percent, comment, scores, CheckNotice);
+    }
+
+    private async Task<(string? Comment, List<AiScoreSuggestionDto> Scores)> ScoreAsync(string feature, Submission s, string role, CancellationToken ct)
+    {
+        var task = s.Assignment.Task;
         var criteria = await db.AssessmentCriteria.AsNoTracking().Where(c => c.TaskId == task.Id).OrderBy(c => c.Order).ThenBy(c => c.Name).ToListAsync(ct);
+        var files = await ReadTextFilesAsync(s, ct);
+        if (string.IsNullOrWhiteSpace(s.Content) && files.Count == 0)
+            throw new BusinessRuleException("ИИ читает только текст решения и файлы txt, md, json, csv. Добавьте описание решения и повторите проверку.");
+
         var sb = new StringBuilder();
         sb.AppendLine("<data>");
         sb.AppendLine($"ЗАДАНИЕ: {task.Title}\nОписание: {task.Description}\nИнструкции: {task.Instructions}");
@@ -61,18 +99,19 @@ internal sealed class AiAssistantService(
         for (var i = 0; i < criteria.Count; i++)
             sb.AppendLine($"{i + 1}. {criteria[i].Name} (максимум {criteria[i].MaxScore}): {criteria[i].Description}");
         sb.AppendLine("РЕШЕНИЕ КАНДИДАТА:");
-        sb.AppendLine(Truncate(a.Submission.Content, MaxSubmissionChars) ?? "(текст не приложен)");
-        var links = a.Submission.Attachments.Count(x => x.Type == AttachmentType.Link);
-        var files = a.Submission.Attachments.Count - links;
-        sb.AppendLine($"Приложения: файлов {files}, ссылок {links} (содержимое недоступно, оценивай только текст решения).");
+        sb.AppendLine(Clean(s.Content, MaxSubmissionChars) ?? "(текст не приложен)");
+        for (var i = 0; i < files.Count; i++)
+            sb.AppendLine($"ПРИЛОЖЕННЫЙ ФАЙЛ {i + 1} ({files[i].Extension}):\n{Clean(files[i].Text, MaxFileChars)}");
+        var links = s.Attachments.Count(x => x.Type == AttachmentType.Link);
+        var unread = s.Attachments.Count - links - files.Count;
+        sb.AppendLine($"Недоступно для чтения: файлов {unread}, ссылок {links}. Их содержимое неизвестно: не выдумывай его и напиши в комментарии, что оно не проверено.");
         sb.AppendLine("</data>");
 
-        var prompt = new AiPrompt("assessment-draft",
-            "Ты помощник эксперта-оценщика практических заданий. Предложи черновик оценки по критериям. " +
-            "Будь строг, но справедлив, не завышай баллы, если по тексту нельзя подтвердить выполнение. " +
+        var prompt = new AiPrompt(feature,
+            role + "Будь строг, но справедлив, не завышай баллы, если по тексту нельзя подтвердить выполнение. Оцени каждый критерий. " +
             "Верни JSON: {\"comment\": string, \"scores\": [{\"criterion\": number, \"score\": number, \"comment\": string}]}. " +
             "criterion — номер критерия из списка, score — от 0 до максимума критерия. " + Guard,
-            sb.ToString(), 1800);
+            sb.ToString(), 3000);
 
         var root = AiJson.Parse(await ai.CompleteAsync(prompt, ct));
         var suggestions = new List<AiScoreSuggestionDto>();
@@ -80,16 +119,38 @@ internal sealed class AiAssistantService(
         {
             foreach (var item in arr.EnumerateArray())
             {
-                if (!item.TryGetProperty("criterion", out var c) || !c.TryGetInt32(out var n) || n < 1 || n > criteria.Count) continue;
+                if (item.ValueKind != JsonValueKind.Object || !item.TryGetProperty("criterion", out var c)
+                    || c.ValueKind != JsonValueKind.Number || !c.TryGetInt32(out var n) || n < 1 || n > criteria.Count) continue;
                 var crit = criteria[n - 1];
-                if (suggestions.Any(s => s.CriterionId == crit.Id)) continue;
-                var score = item.TryGetProperty("score", out var sc) && sc.TryGetDouble(out var d) ? d : 0;
+                if (suggestions.Any(x => x.CriterionId == crit.Id)) continue;
+                var score = item.TryGetProperty("score", out var sc) && sc.ValueKind == JsonValueKind.Number && sc.TryGetDouble(out var d) ? d : 0;
                 score = Math.Round(Math.Clamp(score, 0, crit.MaxScore), 2);
                 suggestions.Add(new AiScoreSuggestionDto(crit.Id, crit.Name, crit.MaxScore, score, AiJson.Str(item, "comment", 2000)));
             }
         }
         if (suggestions.Count == 0) throw new AiFailedException("The AI response did not contain usable scores.");
-        return new AiAssessmentDraftDto(a.Id, AiJson.Str(root, "comment", 4000), suggestions, Notice);
+        return (AiJson.Str(root, "comment", 4000), suggestions);
+    }
+
+    /// <summary>Содержимое приложенных текстовых файлов. Имена файлов в модель не передаются: в них бывают имена людей.</summary>
+    private async Task<List<(string Extension, string Text)>> ReadTextFilesAsync(Submission s, CancellationToken ct)
+    {
+        var result = new List<(string, string)>();
+        foreach (var att in s.Attachments.Where(x => x.Type == AttachmentType.File && x.StoredName != null).OrderBy(x => x.CreatedAt))
+        {
+            var ext = Path.GetExtension(att.StoredName!).ToLowerInvariant();
+            if (ext is not (".txt" or ".md" or ".json" or ".csv")) continue;
+            if (result.Count == MaxFiles) break;
+            try
+            {
+                using var reader = new StreamReader(await storage.OpenReadAsync(att.StoredName!, ct));
+                var buffer = new char[MaxFileChars + 1];
+                var read = await reader.ReadBlockAsync(buffer, ct);
+                if (read > 0) result.Add((ext, new string(buffer, 0, read)));
+            }
+            catch (NotFoundException) { /* файла больше нет на диске: он попадёт в счётчик недоступных */ }
+        }
+        return result;
     }
 
     // ---------- 2. Подбор кандидатов ----------
@@ -266,6 +327,13 @@ internal sealed class AiAssistantService(
     {
         if (!ai.IsConfigured) throw new AiUnavailableException();
     }
+
+    /// <summary>Обрезает текст кандидата и не даёт ему закрыть блок данных раньше времени.</summary>
+    private static string? Clean(string? s, int max) =>
+        string.IsNullOrWhiteSpace(s) ? null : DataTag().Replace(Truncate(s, max)!, "[data]");
+
+    [GeneratedRegex(@"<\s*/?\s*data\s*>", RegexOptions.IgnoreCase)]
+    private static partial Regex DataTag();
 
     private static string? Truncate(string? s, int max) => s is null ? null : s.Length <= max ? s : s[..max] + "…";
 }

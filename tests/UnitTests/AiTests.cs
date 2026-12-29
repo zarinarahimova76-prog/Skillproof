@@ -75,7 +75,8 @@ public class AnthropicAiServiceTests
         Assert.Equal("2023-06-01", request.Headers.GetValues("anthropic-version").Single());
         var json = JsonDocument.Parse(body).RootElement;
         Assert.Equal("test-model", json.GetProperty("model").GetString());
-        Assert.Equal(100, json.GetProperty("max_tokens").GetInt32());
+        Assert.True(json.GetProperty("max_tokens").GetInt32() > 100); // запас на размышления модели
+        Assert.Equal("medium", json.GetProperty("output_config").GetProperty("effort").GetString());
         Assert.Equal("system text", json.GetProperty("system").GetString());
         Assert.Equal("user", json.GetProperty("messages")[0].GetProperty("role").GetString());
         Assert.Equal("user text", json.GetProperty("messages")[0].GetProperty("content").GetString());
@@ -118,6 +119,14 @@ public class AnthropicAiServiceTests
     public async Task RejectedKeyBecomesUnavailable() =>
         await Assert.ThrowsAsync<AiUnavailableException>(() =>
             Create(new StubHandler(_ => Json(HttpStatusCode.Unauthorized, "{}"))).CompleteAsync(Prompt, default));
+
+    [Theory]
+    [InlineData("refusal")]
+    [InlineData("max_tokens")]
+    public async Task UnfinishedAnswerBecomesAiFailed(string reason) =>
+        await Assert.ThrowsAsync<AiFailedException>(() =>
+            Create(new StubHandler(_ => Json(HttpStatusCode.OK, "{\"stop_reason\":\"" + reason + "\",\"content\":[{\"type\":\"text\",\"text\":\"{}\"}]}")))
+                .CompleteAsync(Prompt, default));
 
     [Fact]
     public async Task EmptyContentBecomesAiFailed() =>

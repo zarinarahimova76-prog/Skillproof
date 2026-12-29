@@ -123,6 +123,7 @@ public static class ServiceCollectionExtensions
         var auth = config.GetValue("RateLimiting:AuthPerMinute", 10);
         var upload = config.GetValue("RateLimiting:UploadPerMinute", 20);
         var aiLimit = config.GetValue("RateLimiting:AiPerMinute", 10);
+        var aiDaily = config.GetValue("RateLimiting:AiPerDay", 30);
 
         services.AddRateLimiter(o =>
         {
@@ -150,9 +151,10 @@ public static class ServiceCollectionExtensions
                 "a:" + (c.Connection.RemoteIpAddress?.ToString() ?? "anonymous"),
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = auth, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 
-            o.AddPolicy(AiPolicy, c => RateLimitPartition.GetFixedWindowLimiter(
-                "ai:" + Key(c),
-                _ => new FixedWindowRateLimiterOptions { PermitLimit = aiLimit, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+            // Каждый AI-запрос платный, поэтому кроме минутного лимита есть дневной.
+            o.AddPolicy(AiPolicy, c => RateLimitPartition.Get("ai:" + Key(c), _ => RateLimiter.CreateChained(
+                new FixedWindowRateLimiter(new FixedWindowRateLimiterOptions { PermitLimit = aiLimit, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }),
+                new FixedWindowRateLimiter(new FixedWindowRateLimiterOptions { PermitLimit = aiDaily, Window = TimeSpan.FromDays(1), QueueLimit = 0 }))));
 
             o.AddPolicy(UploadPolicy, c => RateLimitPartition.GetFixedWindowLimiter(
                 "u:" + Key(c),

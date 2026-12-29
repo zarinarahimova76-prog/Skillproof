@@ -102,7 +102,8 @@ public class ApiFactory : WebApplicationFactory<Program>
         ["RateLimiting:AuthPerMinute"] = "100000",
         ["RateLimiting:GlobalPerMinute"] = "100000",
         ["RateLimiting:UploadPerMinute"] = "100000",
-        ["RateLimiting:AiPerMinute"] = "100000"
+        ["RateLimiting:AiPerMinute"] = "100000",
+        ["RateLimiting:AiPerDay"] = "100000"
     };
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)

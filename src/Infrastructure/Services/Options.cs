@@ -69,7 +69,9 @@ public sealed class AnthropicOptions
     public const string Section = "Anthropic";
     public string? ApiKey { get; set; }
     public string Model { get; set; } = "claude-sonnet-5-5";
+    /// <summary>Глубина размышлений (low/medium/high). Пусто — значение модели по умолчанию.</summary>
+    public string? Effort { get; set; } = "medium";
     public string BaseUrl { get; set; } = "https://api.anthropic.com/";
-    public int TimeoutSeconds { get; set; } = 60;
+    public int TimeoutSeconds { get; set; } = 120;
     public int MaxRetries { get; set; } = 1;
 }

@@ -412,6 +412,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/submissions/{submissionId}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    submissionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Ai.AiSolutionCheckDto"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Bad Gateway */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Service Unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/vacancies/{vacancyId}/match-candidates": {
         parameters: {
             query?: never;
@@ -5315,6 +5379,15 @@ export interface components {
             /** Format: double */
             score: number;
             comment?: string | null;
+        };
+        "Ai.AiSolutionCheckDto": {
+            /** Format: uuid */
+            submissionId: string;
+            /** Format: double */
+            percent: number;
+            comment?: string | null;
+            scores: components["schemas"]["Ai.AiScoreSuggestionDto"][];
+            notice: string;
         };
         "Ai.AiStatusDto": {
             enabled: boolean;
