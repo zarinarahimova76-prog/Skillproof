@@ -61,6 +61,8 @@ public static class DependencyInjection
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUser, CurrentUser>();
         services.AddSingleton<ITokenService, TokenService>();
+        services.AddHttpClient(GoogleTokenVerifier.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(10));
+        services.AddSingleton<IGoogleTokenVerifier, GoogleTokenVerifier>();
         services.AddSingleton<IFileStorage, LocalFileStorage>();
 
         var brevo = config.GetSection(BrevoOptions.Section).Get<BrevoOptions>() ?? new BrevoOptions();

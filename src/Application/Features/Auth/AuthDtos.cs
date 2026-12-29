@@ -3,6 +3,10 @@ namespace SkillProof.Application.Features.Auth;
 public sealed record RegisterRequest(string Email, string Password, string FirstName, string LastName);
 public sealed record RegisterResponse(Guid UserId, string Email, bool RequiresEmailConfirmation);
 public sealed record LoginRequest(string Email, string Password);
+/// <param name="Credential">ID-токен, полученный от кнопки Google.</param>
+/// <param name="AccountType">candidate или employer; нужен только при первом входе.</param>
+public sealed record GoogleLoginRequest(string Credential, string? AccountType);
+public sealed record AuthConfigDto(string? GoogleClientId);
 public sealed record RefreshRequest(string RefreshToken);
 public sealed record LogoutRequest(string RefreshToken);
 public sealed record ConfirmEmailRequest(Guid UserId, string Token);

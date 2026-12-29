@@ -17,6 +17,7 @@ internal sealed class AuthService(
     UserManager<ApplicationUser> userManager,
     ITokenService tokens,
     IEmailSender email,
+    IGoogleTokenVerifier google,
     ITransactionRunner tx,
     ICurrentUser currentUser,
     IAuditService audit,
@@ -54,10 +55,7 @@ internal sealed class AuthService(
             var roleResult = await userManager.AddToRoleAsync(user, role);
             if (!roleResult.Succeeded) throw ToException(roleResult);
 
-            if (role == Roles.Candidate)
-                db.CandidateProfiles.Add(new CandidateProfile { UserId = user.Id });
-            else
-                db.EmployerProfiles.Add(new EmployerProfile { UserId = user.Id });
+            AddProfile(user, role);
 
             audit.Log("user.registered", nameof(ApplicationUser), user.Id, $"role={role}");
             await db.SaveChangesAsync(token);
@@ -93,6 +91,89 @@ internal sealed class AuthService(
 
         var response = await IssueTokensAsync(user, Guid.NewGuid(), ct);
         return response;
+    }
+
+    public AuthConfigDto GetConfig() =>
+        new(string.IsNullOrWhiteSpace(_options.GoogleClientId) ? null : _options.GoogleClientId.Trim());
+
+    public async Task<AuthResponse> LoginWithGoogleAsync(GoogleLoginRequest request, CancellationToken ct)
+    {
+        var identity = await google.VerifyAsync(request.Credential, ct)
+                       ?? throw new UnauthorizedAppException("Google sign-in failed. Try again.");
+
+        // Блокировка после неверных паролей здесь не мешает: человека подтвердил Google.
+        var user = await userManager.FindByLoginAsync(GoogleProvider, identity.Subject);
+        if (user is null)
+        {
+            var existing = await userManager.FindByEmailAsync(identity.Email);
+            if (existing is not null && !identity.OwnsAddress)
+                throw new ConflictException("An account with this email already exists. Sign in with your password.");
+            if (existing is { IsActive: false }) throw new UnauthorizedAppException("Account is deactivated.");
+            if (existing is null && request.AccountType is null) throw new AccountTypeRequiredException();
+
+            user = await tx.ExecuteAsync(async token =>
+            {
+                var linked = existing is null
+                    ? await CreateGoogleUserAsync(identity, request.AccountType == "employer" ? Roles.Employer : Roles.Candidate)
+                    : await ConfirmOwnerAsync(existing, token);
+                Ensure(await userManager.AddLoginAsync(linked, new UserLoginInfo(GoogleProvider, identity.Subject, GoogleProvider)));
+                audit.Log("user.google_linked", nameof(ApplicationUser), linked.Id);
+                await db.SaveChangesAsync(token);
+                return linked;
+            }, ct);
+        }
+
+        if (!user.IsActive) throw new UnauthorizedAppException("Account is deactivated.");
+        user.LastLoginAt = Now;
+        await userManager.UpdateAsync(user);
+        return await IssueTokensAsync(user, Guid.NewGuid(), ct);
+    }
+
+    private const string GoogleProvider = "Google";
+
+    private async Task<ApplicationUser> CreateGoogleUserAsync(GoogleIdentity identity, string role)
+    {
+        static string Cut(string value) => value.Trim() is var v && v.Length > 100 ? v[..100] : v;
+        var user = new ApplicationUser
+        {
+            Email = identity.Email,
+            UserName = identity.Email,
+            FirstName = Cut(identity.FirstName),
+            LastName = Cut(identity.LastName),
+            EmailConfirmed = true
+        };
+        Ensure(await userManager.CreateAsync(user));
+        Ensure(await userManager.AddToRoleAsync(user, role));
+        AddProfile(user, role);
+        audit.Log("user.registered", nameof(ApplicationUser), user.Id, $"role={role}; google");
+        return user;
+    }
+
+    /// <summary>
+    /// Адрес не был подтверждён, значит аккаунт мог завести посторонний. Владельца подтвердил Google,
+    /// поэтому прежний пароль и сеансы больше не действуют.
+    /// </summary>
+    private async Task<ApplicationUser> ConfirmOwnerAsync(ApplicationUser user, CancellationToken ct)
+    {
+        if (user.EmailConfirmed) return user;
+        user.EmailConfirmed = true;
+        user.PasswordHash = null;
+        Ensure(await userManager.UpdateSecurityStampAsync(user));
+        await RevokeAllForUserAsync(user.Id, "google-linked", ct);
+        return user;
+    }
+
+    private void AddProfile(ApplicationUser user, string role)
+    {
+        if (role == Roles.Candidate)
+            db.CandidateProfiles.Add(new CandidateProfile { UserId = user.Id });
+        else
+            db.EmployerProfiles.Add(new EmployerProfile { UserId = user.Id });
+    }
+
+    private static void Ensure(IdentityResult result)
+    {
+        if (!result.Succeeded) throw ToException(result);
     }
 
     public async Task<AuthResponse> RefreshAsync(RefreshRequest request, CancellationToken ct)

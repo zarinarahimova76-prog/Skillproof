@@ -31,6 +31,15 @@ public sealed class LoginRequestValidator : AbstractValidator<LoginRequest>
     }
 }
 
+public sealed class GoogleLoginRequestValidator : AbstractValidator<GoogleLoginRequest>
+{
+    public GoogleLoginRequestValidator()
+    {
+        RuleFor(x => x.Credential).NotEmpty().MaximumLength(8192);
+        RuleFor(x => x.AccountType).Must(t => t is null or "candidate" or "employer").WithMessage("Account type must be candidate or employer.");
+    }
+}
+
 public sealed class RefreshRequestValidator : AbstractValidator<RefreshRequest>
 {
     public RefreshRequestValidator() => RuleFor(x => x.RefreshToken).NotEmpty().MaximumLength(512);

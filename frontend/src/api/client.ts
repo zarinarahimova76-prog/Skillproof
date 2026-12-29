@@ -42,7 +42,7 @@ async function refreshTokens(): Promise<boolean> {
   return refreshing;
 }
 
-const isAuthPath = (url: string) => /\/auth\/(login|refresh|register)/.test(url);
+const isAuthPath = (url: string) => /\/auth\/(login|google|refresh|register)/.test(url);
 const copies = new Map<string, Request>();
 
 const authMiddleware: Middleware = {
@@ -86,6 +86,18 @@ const STATUS_TEXT: Record<number, string> = {
   503: "Функция временно недоступна.",
 };
 
+/** Сообщения сервера, которые люди видят при входе и регистрации. */
+const AUTH_TEXT: Record<string, string> = {
+  "Invalid email or password.": "Неверный e-mail или пароль. Если вы ещё не регистрировались, сначала создайте аккаунт.",
+  "Account is temporarily locked. Try again later.": "Слишком много неверных паролей. Вход закрыт на 15 минут, попробуйте позже.",
+  "Account is deactivated.": "Аккаунт отключён администратором.",
+  "Email address is not confirmed.": "E-mail не подтверждён. Откройте ссылку из письма.",
+  "A user with this email already exists.": "Аккаунт с таким e-mail уже есть. Войдите в него.",
+  "An account with this email already exists. Sign in with your password.": "Аккаунт с таким e-mail уже есть. Войдите по паролю.",
+  "Google sign-in failed. Try again.": "Не удалось войти через Google. Попробуйте ещё раз.",
+  "Invalid or expired reset token.": "Ссылка устарела или уже использована. Запросите новую.",
+};
+
 export function toApiError(status: number, body: unknown): ApiError {
   const p = (body ?? {}) as { detail?: string; title?: string; code?: string; errors?: Record<string, string[]> };
   let msg = STATUS_TEXT[status] ?? p.detail ?? p.title ?? "Не удалось выполнить запрос.";
@@ -93,6 +105,7 @@ export function toApiError(status: number, body: unknown): ApiError {
   else if (p.code === "email_unavailable") msg = "Сброс пароля пока недоступен: на сайте не настроена отправка писем.";
   else if (p.errors && Object.keys(p.errors).length) msg = Object.values(p.errors).flat().join(" ");
   else if ([400, 401, 422].includes(status) && p.detail) msg = p.detail;
+  if (p.detail && AUTH_TEXT[p.detail]) msg = AUTH_TEXT[p.detail];
   return new ApiError(status, msg, p.code, p.errors);
 }
 

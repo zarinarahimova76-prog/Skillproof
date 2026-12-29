@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { client, unwrap } from "../api/client";
 import { AuthShell } from "../components/AuthShell";
+import { GoogleLogin } from "../components/GoogleLogin";
 import { Alert, Button, Field, Input, Spinner } from "../components/ui";
 import { useAction } from "../lib/hooks";
 import { homeFor, useAuth } from "../lib/auth";
@@ -21,6 +22,7 @@ export function LoginPage() {
 
   return (
     <AuthShell title="С возвращением" subtitle="Войдите, чтобы продолжить подтверждать навыки">
+      <GoogleLogin />
       <form onSubmit={submit} className="space-y-4">
         {a.error && <Alert>{a.error}</Alert>}
         <Field label="E-mail"><Input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
@@ -79,6 +81,7 @@ export function RegisterPage() {
             </button>
           ))}
         </div>
+        <GoogleLogin accountType={kind} />
         {a.error && <Alert>{a.error}</Alert>}
         <div className="grid grid-cols-2 gap-3">
           <Field label="Имя"><Input required maxLength={100} value={f.firstName} onChange={set("firstName")} /></Field>

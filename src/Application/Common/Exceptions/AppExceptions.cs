@@ -35,6 +35,9 @@ public sealed class ValidationFailedException : AppException
 /// <summary>AI-функции недоступны (не задан ключ или отключены в конфигурации) — HTTP 503.</summary>
 public sealed class AiUnavailableException(string message = "AI features are not configured on this server.") : AppException(message, "ai_unavailable");
 
+/// <summary>Аккаунта Google на сайте ещё нет: нужно выбрать, кандидат это или работодатель — HTTP 422.</summary>
+public sealed class AccountTypeRequiredException() : AppException("Choose an account type to finish registration.", "account_type_required");
+
 /// <summary>Почта не настроена на сервере, письмо отправить нельзя — HTTP 503.</summary>
 public sealed class EmailUnavailableException(string message = "Email delivery is not configured on this server.") : AppException(message, "email_unavailable");
 

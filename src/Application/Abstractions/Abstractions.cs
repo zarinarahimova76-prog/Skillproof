@@ -69,6 +69,15 @@ public interface ITokenService
     string GenerateRefreshToken();
 }
 
+/// <param name="OwnsAddress">Google сам управляет этим адресом (Gmail или Google Workspace), значит входящий — его владелец.</param>
+public sealed record GoogleIdentity(string Subject, string Email, bool OwnsAddress, string FirstName, string LastName);
+
+public interface IGoogleTokenVerifier
+{
+    /// <summary>Данные пользователя Google или null, если токен недействителен.</summary>
+    Task<GoogleIdentity?> VerifyAsync(string credential, CancellationToken ct = default);
+}
+
 public interface IEmailSender
 {
     /// <summary>false — почта не настроена и письмо до получателя не дойдёт.</summary>
@@ -93,4 +102,6 @@ public sealed class AuthOptions
     public bool RequireConfirmedEmail { get; set; } = true;
     /// <summary>Базовый URL Frontend для ссылок в письмах.</summary>
     public string FrontendBaseUrl { get; set; } = "http://localhost:3000";
+    /// <summary>Client ID веб-приложения Google (не секрет). Пусто — вход через Google выключен.</summary>
+    public string? GoogleClientId { get; set; }
 }

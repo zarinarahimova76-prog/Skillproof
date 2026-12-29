@@ -3,10 +3,13 @@ import { SESSION_EXPIRED, client, tokens, unwrap, type Role, type Schemas } from
 
 type User = Schemas["Auth.CurrentUserDto"];
 
+export type AccountType = "candidate" | "employer";
+
 interface AuthState {
   user: User | null;
   loading: boolean;
   login(email: string, password: string): Promise<User>;
+  loginWithGoogle(credential: string, accountType?: AccountType): Promise<User>;
   logout(): Promise<void>;
   reloadUser(): Promise<void>;
   hasRole(...roles: Role[]): boolean;
@@ -41,6 +44,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return res.user;
   }, []);
 
+  const loginWithGoogle = useCallback(async (credential: string, accountType?: AccountType) => {
+    const res = await unwrap(client.POST("/api/v1/auth/google", { body: { credential, accountType: accountType ?? null } }));
+    tokens.set(res.accessToken!, res.refreshToken!);
+    setUser(res.user);
+    return res.user;
+  }, []);
+
   const logout = useCallback(async () => {
     const refresh = tokens.refresh;
     try {
@@ -52,9 +62,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<AuthState>(() => ({
-    user, loading, login, logout, reloadUser,
+    user, loading, login, loginWithGoogle, logout, reloadUser,
     hasRole: (...roles) => !!user && roles.some((r) => user.roles.includes(r)),
-  }), [user, loading, login, logout, reloadUser]);
+  }), [user, loading, login, loginWithGoogle, logout, reloadUser]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

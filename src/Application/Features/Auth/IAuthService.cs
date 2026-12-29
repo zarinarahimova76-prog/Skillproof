@@ -5,6 +5,8 @@ public interface IAuthService
     Task<RegisterResponse> RegisterCandidateAsync(RegisterRequest request, CancellationToken ct);
     Task<RegisterResponse> RegisterEmployerAsync(RegisterRequest request, CancellationToken ct);
     Task<AuthResponse> LoginAsync(LoginRequest request, CancellationToken ct);
+    Task<AuthResponse> LoginWithGoogleAsync(GoogleLoginRequest request, CancellationToken ct);
+    AuthConfigDto GetConfig();
     Task<AuthResponse> RefreshAsync(RefreshRequest request, CancellationToken ct);
     Task LogoutAsync(LogoutRequest request, CancellationToken ct);
     Task LogoutAllAsync(CancellationToken ct);

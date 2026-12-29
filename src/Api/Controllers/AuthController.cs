@@ -24,6 +24,15 @@ public sealed class AuthController(IAuthService auth) : ApiControllerBase
     public async Task<ActionResult<AuthResponse>> Login(LoginRequest request, CancellationToken ct) =>
         await auth.LoginAsync(request, ct);
 
+    /// <summary>Открытые настройки входа для интерфейса.</summary>
+    [HttpGet("config"), AllowAnonymous]
+    public ActionResult<AuthConfigDto> Config() => auth.GetConfig();
+
+    /// <summary>Вход или регистрация через Google.</summary>
+    [HttpPost("google"), AllowAnonymous, EnableRateLimiting(ServiceCollectionExtensions.AuthPolicy)]
+    public async Task<ActionResult<AuthResponse>> Google(GoogleLoginRequest request, CancellationToken ct) =>
+        await auth.LoginWithGoogleAsync(request, ct);
+
     [HttpPost("refresh"), AllowAnonymous, EnableRateLimiting(ServiceCollectionExtensions.AuthPolicy)]
     public async Task<ActionResult<AuthResponse>> Refresh(RefreshRequest request, CancellationToken ct) =>
         await auth.RefreshAsync(request, ct);

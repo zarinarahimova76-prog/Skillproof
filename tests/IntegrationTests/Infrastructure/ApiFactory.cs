@@ -44,6 +44,14 @@ public sealed class CapturingEmailSender : IEmailSender
     public int Count(string to) => _mails.Count(m => m.To.Equals(to, StringComparison.OrdinalIgnoreCase));
 }
 
+/// <summary>Вместо Google: «токен» — это ключ заранее заданной личности.</summary>
+public sealed class FakeGoogleVerifier : IGoogleTokenVerifier
+{
+    public ConcurrentDictionary<string, GoogleIdentity> People { get; } = new();
+    public Task<GoogleIdentity?> VerifyAsync(string credential, CancellationToken ct = default) =>
+        Task.FromResult(People.GetValueOrDefault(credential));
+}
+
 /// <summary>
 /// Тестовый хост API. По умолчанию БД — SQLite in-memory (схема создаётся из модели EF).
 /// Если задана переменная окружения TEST_POSTGRES_CONNECTION — тесты идут против настоящего PostgreSQL
@@ -62,6 +70,7 @@ public class ApiFactory : WebApplicationFactory<Program>
     private readonly string _uploads = Path.Combine(Path.GetTempPath(), "skillproof-it-" + Guid.NewGuid().ToString("N"));
 
     public CapturingEmailSender Emails { get; } = new();
+    public FakeGoogleVerifier Google { get; } = new();
     public FakeAiService Ai { get; } = new();
     public AdjustableClock Clock { get; } = new();
     public bool UsesPostgres => _postgres is not null;
@@ -125,6 +134,7 @@ public class ApiFactory : WebApplicationFactory<Program>
             }
             foreach (var d in services.Where(d => d.ServiceType == typeof(IEmailSender)).ToList()) services.Remove(d);
             services.AddSingleton<IEmailSender>(Emails);
+            services.AddSingleton<IGoogleTokenVerifier>(Google);
             foreach (var d in services.Where(d => d.ServiceType == typeof(SkillProof.Application.Abstractions.IAiService)).ToList()) services.Remove(d);
             services.AddSingleton<SkillProof.Application.Abstractions.IAiService>(Ai);
             foreach (var d in services.Where(d => d.ServiceType == typeof(TimeProvider)).ToList()) services.Remove(d);
